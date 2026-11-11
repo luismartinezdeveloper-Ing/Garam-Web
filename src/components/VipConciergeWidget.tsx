@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MessageCircle, PhoneCall, Compass, X, ChevronRight, ShieldCheck, Clock } from 'lucide-react';
+import { MessageCircle, PhoneCall, Compass, X, ChevronRight, ShieldCheck } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { buildWhatsAppUrl } from '../config';
 
@@ -137,10 +137,6 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
               <div className="flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-brand-copper" />
                 <span>Confidencialidad Garantizada</span>
-              </div>
-              <div className="flex items-center gap-1 font-mono tabular-nums">
-                <Clock className="w-3 h-3" />
-                <span>08:00 – 18:00 VET</span>
               </div>
             </div>
 

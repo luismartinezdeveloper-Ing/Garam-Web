@@ -1,18 +1,23 @@
 import React, { useState } from 'react';
-import { Compass, MessageSquarePlus, Menu, X, ArrowUpRight } from 'lucide-react';
+import { Compass, MessageSquarePlus, Menu, X, ArrowUpRight, Sun, Moon } from 'lucide-react';
 import { GaramLogo } from './GaramLogo';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeaderProps {
   onOpenPresentation?: () => void;
   onOpenInquiry: () => void;
   onToggleAiConsultant: () => void;
   onDismissAll?: () => void;
+  isDark?: boolean;
+  onToggleTheme?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   onOpenInquiry,
   onToggleAiConsultant,
   onDismissAll,
+  isDark = false,
+  onToggleTheme,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -22,8 +27,8 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="garam-glass-header sticky top-0 z-40 text-white transition-all">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:h-20 sm:px-6 lg:px-8">
+    <header className="garam-glass-header sticky top-0 z-40 text-white transition-all print:hidden">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:h-20 sm:px-6 lg:px-8">
         
         {/* Zone 1: Vector Brand Mark */}
         <a
@@ -67,36 +72,86 @@ export const Header: React.FC<HeaderProps> = ({
           </a>
         </nav>
 
-        {/* Zone 3: Action Controls */}
-        <div className="hidden shrink-0 items-center gap-3 xl:flex">
+        {/* Zone 3: Desktop Action Controls (Icon-only secondary tools + Single primary CTA) */}
+        <div className="hidden shrink-0 items-center gap-2 xl:flex">
+          <PWAInstallButton variant="header" />
+
+          {onToggleTheme && (
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              title={isDark ? 'Modo Claro Editorial' : 'Modo Oscuro Grafito y Cobre'}
+              className="flex size-9 items-center justify-center rounded-md text-white/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+            >
+              {isDark ? (
+                <Sun className="w-4 h-4 text-brand-copper-light" />
+              ) : (
+                <Moon className="w-4 h-4 text-brand-copper-light" />
+              )}
+            </button>
+          )}
+
           <button
+            type="button"
             onClick={onToggleAiConsultant}
-            className="px-3.5 py-2 text-xs font-medium tracking-wide text-white/85 hover:text-white transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
-            title="Consultor Técnico de Proyectos GARAM"
+            aria-label="Asesor Técnico GARAM"
+            title="Asesor Técnico de Proyectos GARAM"
+            className="flex size-9 items-center justify-center rounded-md text-white/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
           >
-            <Compass className="w-3.5 h-3.5 text-brand-copper-light" />
-            <span>Consultor Técnico</span>
+            <Compass className="w-4 h-4 text-brand-copper-light" />
           </button>
 
           <button
             onClick={onOpenInquiry}
-            className="garam-glass-button garam-glass-button--primary flex h-10 items-center gap-2 rounded-md px-5 text-xs font-semibold tracking-wide text-white transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+            className="garam-glass-button garam-glass-button--primary ml-1.5 flex h-10 items-center gap-2 rounded-md px-5 text-xs font-semibold tracking-wide text-white transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <MessageSquarePlus className="w-3.5 h-3.5" />
             <span>Consulta de Factibilidad</span>
           </button>
         </div>
 
-        {/* Mobile Hamburger Toggle */}
-        <div className="flex items-center gap-2 xl:hidden">
+        {/* Mobile Top Bar: Icon-only controls for Install App, Theme, Technical Advisor & Menu */}
+        <div className="flex items-center gap-1.5 xl:hidden">
+          <PWAInstallButton variant="mobile" />
+
+          {onToggleTheme && (
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              title={isDark ? 'Modo Claro' : 'Modo Oscuro'}
+              className="garam-glass-button garam-glass-button--quiet flex size-9 items-center justify-center rounded-md text-white transition-all cursor-pointer shrink-0"
+            >
+              {isDark ? (
+                <Sun className="w-4 h-4 text-brand-copper-light" />
+              ) : (
+                <Moon className="w-4 h-4 text-brand-copper-light" />
+              )}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              onToggleAiConsultant();
+            }}
+            aria-label="Asesor Técnico GARAM"
+            title="Asesor Técnico GARAM"
+            className="garam-glass-button garam-glass-button--quiet flex size-9 items-center justify-center rounded-md text-white transition-all cursor-pointer shrink-0"
+          >
+            <Compass className="w-4 h-4 text-brand-copper-light" />
+          </button>
+
           <button
             onClick={() => setMobileMenuOpen((open) => !open)}
-            className="garam-glass-button garam-glass-button--quiet rounded-md p-2.5 text-white transition-all xl:hidden"
+            className="garam-glass-button garam-glass-button--quiet flex size-9 items-center justify-center rounded-md text-white transition-all xl:hidden cursor-pointer shrink-0"
             aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-navigation"
           >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
         </div>
 
@@ -140,28 +195,17 @@ export const Header: React.FC<HeaderProps> = ({
             </a>
           </nav>
 
-          {/* Mobile Actions */}
-          <div className="flex flex-col gap-3 pt-3">
+          {/* Single Primary CTA in Mobile Menu */}
+          <div className="pt-3">
             <button
               onClick={() => {
                 setMobileMenuOpen(false);
                 onOpenInquiry();
               }}
-              className="garam-glass-button garam-glass-button--primary flex h-11 w-full items-center justify-center gap-2 rounded-md text-xs font-semibold tracking-wide text-white"
+              className="garam-glass-button garam-glass-button--primary flex h-11 w-full items-center justify-center gap-2 rounded-md text-xs font-semibold tracking-wide text-white cursor-pointer"
             >
               <MessageSquarePlus className="w-4 h-4" />
               <span>Reunión Técnica de Factibilidad</span>
-            </button>
-
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onToggleAiConsultant();
-              }}
-              className="garam-glass-button garam-glass-button--quiet flex h-11 w-full items-center justify-center gap-2 rounded-md text-xs font-semibold tracking-wide text-brand-ink"
-            >
-              <Compass className="w-4 h-4 text-brand-copper" />
-              <span>Consultor Técnico GARAM</span>
             </button>
           </div>
         </div>

@@ -8,11 +8,11 @@ interface HomepageHeroProps {
   onOpenInquiry: () => void;
 }
 
-const HERO_POSTER = '/obras/casa-33-garam.webp';
+const HERO_POSTER = '/obras/casa-33-garam.jpeg';
 
 const ArchitecturalBlueprint: React.FC = () => (
   <svg
-    className="hero-film__blueprint absolute inset-0 size-full text-brand-copper-light"
+    className="hero-film__blueprint absolute inset-0 size-full text-[#d6b28d]"
     viewBox="0 0 1440 900"
     preserveAspectRatio="xMidYMid slice"
   >
@@ -67,9 +67,9 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
   <section
     id="inicio"
     aria-labelledby="homepage-hero-title"
-    className="relative isolate flex min-h-[calc(100svh-4rem)] flex-col overflow-hidden bg-brand-ink text-white sm:min-h-[calc(100svh-5rem)]"
+    className="relative isolate flex min-h-[calc(100svh-4rem)] flex-col overflow-hidden bg-[#25225a] text-white sm:min-h-[calc(100svh-5rem)]"
   >
-    <div className="hero-film absolute inset-0 z-0 overflow-hidden bg-brand-ink" aria-hidden="true">
+    <div className="hero-film absolute inset-0 z-0 overflow-hidden bg-[#25225a]" aria-hidden="true">
       <div className="hero-film__grid absolute inset-0" />
       <img
         src={HERO_POSTER}
@@ -84,11 +84,11 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
     </div>
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-brand-ink/95 via-brand-ink/80 to-brand-ink/30 lg:via-brand-ink/75 lg:to-brand-ink/10"
+      className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-[#25225a]/95 via-[#25225a]/80 to-[#25225a]/30 lg:via-[#25225a]/75 lg:to-[#25225a]/10"
     />
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-brand-ink/85 via-transparent to-brand-ink/30"
+      className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#25225a]/85 via-transparent to-[#25225a]/30"
     />
 
     <div className="relative z-20 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-between px-4 pb-6 pt-7 sm:px-6 sm:pb-8 sm:pt-9 lg:px-8 lg:pb-10 lg:pt-10">
@@ -103,8 +103,8 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
       <div className="max-w-3xl py-12 sm:py-16 lg:py-20">
         <FadeIn direction="up" delay={0.05} distance={20}>
           <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <p className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-copper-light sm:text-xs">
-              <span aria-hidden="true" className="h-px w-9 bg-brand-copper-light" />
+            <p className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#d6b28d] sm:text-xs">
+              <span aria-hidden="true" className="h-px w-9 bg-[#d6b28d]" />
               Promoción · Gerencia · Construcción
             </p>
           </div>
@@ -116,7 +116,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
             className="font-editorial text-5xl font-normal leading-[0.98] tracking-tight text-white text-balance sm:text-6xl lg:text-7xl xl:text-[5.25rem]"
           >
             De la visión
-            <span className="block italic text-brand-copper-light">a la obra.</span>
+            <span className="block italic text-[#d6b28d]">a la obra.</span>
           </h1>
         </FadeIn>
 
@@ -135,7 +135,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                 event.preventDefault();
                 onOpenPresentation();
               }}
-              className="inline-flex min-h-12 items-center justify-center gap-3 rounded-md bg-brand-copper-light px-6 py-3 text-sm font-semibold text-brand-ink transition-colors hover:bg-white focus-visible:outline-white whitespace-nowrap"
+              className="inline-flex min-h-12 items-center justify-center gap-3 rounded-md bg-[#d6b28d] px-6 py-3 text-sm font-semibold text-[#25225a] transition-colors hover:bg-white focus-visible:outline-white whitespace-nowrap"
             >
               <span>Explorar proyectos</span>
               <ArrowUpRight aria-hidden="true" className="size-4" />
@@ -143,7 +143,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
             <button
               type="button"
               onClick={onOpenInquiry}
-              className="inline-flex min-h-12 items-center justify-center gap-3 rounded-md border border-white/45 bg-brand-ink/20 px-6 py-3 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:border-white hover:bg-white/10 focus-visible:outline-white whitespace-nowrap cursor-pointer"
+              className="inline-flex min-h-12 items-center justify-center gap-3 rounded-md border border-white/45 bg-[#25225a]/20 px-6 py-3 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:border-white hover:bg-white/10 focus-visible:outline-white whitespace-nowrap cursor-pointer"
             >
               <span>Hablemos de tu proyecto</span>
               <ArrowUpRight aria-hidden="true" className="size-4" />
