@@ -167,7 +167,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         className="relative w-full max-w-5xl my-auto ios-glass-modal rounded-xl overflow-hidden flex flex-col max-h-[92vh] cursor-default touch-pan-y"
       >
         
-        {/* Top Sticky Header with Previous/Next Project Navigation */}
+        {/* Top Sticky Header */}
         <div className="sticky top-0 z-20 ios-glass px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 border-b border-brand-stone/80">
           <div className="flex items-center gap-2 text-xs min-w-0">
             <span className="font-semibold text-brand-ink tracking-wider uppercase truncate">
@@ -177,42 +177,6 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
             <span className="font-medium text-brand-muted truncate">
               {project.location}
             </span>
-          </div>
-
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {onSelectProject && prevProject && nextProject && (
-              <div className="flex items-center bg-white rounded-md border border-brand-stone p-0.5">
-                <button
-                  type="button"
-                  onClick={goToPrevProject}
-                  className="px-2.5 py-1 text-xs font-medium text-brand-muted hover:text-brand-ink hover:bg-brand-paper rounded transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                  title={`Obra anterior: ${prevProject.title}`}
-                  aria-label={`Obra anterior: ${prevProject.title}`}
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                  <span className="hidden md:inline">Anterior</span>
-                </button>
-                <span aria-hidden="true" className="h-3.5 w-px bg-brand-stone" />
-                <button
-                  type="button"
-                  onClick={goToNextProject}
-                  className="px-2.5 py-1 text-xs font-medium text-brand-muted hover:text-brand-ink hover:bg-brand-paper rounded transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                  title={`Siguiente obra: ${nextProject.title}`}
-                  aria-label={`Siguiente obra: ${nextProject.title}`}
-                >
-                  <span className="hidden md:inline">Siguiente</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-
-            <button
-              onClick={onClose}
-              className="p-1.5 text-brand-muted hover:text-brand-ink hover:bg-brand-paper rounded-md transition-colors cursor-pointer"
-              aria-label="Cerrar ficha"
-            >
-              <X className="w-5 h-5" />
-            </button>
           </div>
         </div>
 

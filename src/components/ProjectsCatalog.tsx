@@ -101,10 +101,47 @@ export const ProjectsCatalog: React.FC<ProjectsCatalogProps> = ({
 
   const shouldReduceMotion = useReducedMotion();
 
+  const editorialEase: [number, number, number, number] = [0.16, 1, 0.3, 1];
+
   const cardRestShadow =
     '0 4px 18px -6px rgba(13, 21, 39, 0.06), 0 2px 6px -2px rgba(139, 94, 60, 0.04)';
   const cardHoverShadow =
     '0 22px 45px -12px rgba(13, 21, 39, 0.20), 0 8px 22px -6px rgba(139, 94, 60, 0.15)';
+
+  const fadeInUpCardVariants = {
+    hidden: {
+      opacity: 0,
+      y: shouldReduceMotion ? 0 : 34,
+      scale: 1,
+      boxShadow: cardRestShadow,
+    },
+    visible: (staggerIndex: number = 0) => ({
+      opacity: 1,
+      y: 0,
+      scale: 1,
+      boxShadow: cardRestShadow,
+      transition: {
+        opacity: {
+          duration: shouldReduceMotion ? 0.01 : 0.72,
+          delay: shouldReduceMotion ? 0 : staggerIndex * 0.11,
+          ease: editorialEase,
+        },
+        y: {
+          duration: shouldReduceMotion ? 0.01 : 0.72,
+          delay: shouldReduceMotion ? 0 : staggerIndex * 0.11,
+          ease: editorialEase,
+        },
+        scale: {
+          duration: 0.38,
+          ease: editorialEase,
+        },
+        boxShadow: {
+          duration: 0.38,
+          ease: editorialEase,
+        },
+      },
+    }),
+  };
 
   const categories: string[] = [
     'Todos',
@@ -278,156 +315,154 @@ export const ProjectsCatalog: React.FC<ProjectsCatalogProps> = ({
               transition={{ duration: 0.25 }}
               className="space-y-8"
             >
-              {/* Featured Project with Viewport Scroll Reveal & Editorial Parallax */}
+              {/* Featured Project with Fade-In-Up Scroll Reveal & Editorial Parallax */}
               {filteredProjects.length > 0 && (() => {
                 const flagship = filteredProjects[0];
 
                 return (
-                  <FadeIn direction="up" distance={32} duration={0.75} amount={0.12}>
-                    <motion.div
-                      initial={{ scale: 1, boxShadow: cardRestShadow }}
+                  <motion.article
+                    key={flagship.id}
+                    custom={0}
+                    variants={fadeInUpCardVariants}
+                    initial="hidden"
+                    whileInView="visible"
+                    viewport={{ once: true, amount: 0.14, margin: '0px 0px -45px 0px' }}
+                    whileHover={
+                      shouldReduceMotion
+                        ? undefined
+                        : {
+                            scale: 1.02,
+                            boxShadow: cardHoverShadow,
+                            transition: { duration: 0.38, ease: editorialEase },
+                          }
+                    }
+                    whileTap={shouldReduceMotion ? undefined : { scale: 0.995 }}
+                    onClick={() => onSelectProject(flagship)}
+                    className="group bg-white rounded-xl border border-brand-stone overflow-hidden hover:border-brand-ink/30 transition-colors duration-300 cursor-pointer will-change-transform"
+                  >
+                    <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+                      
+                      {/* Left: Uninterrupted Main Photograph with Smooth Parallax */}
+                      <ParallaxProjectImage
+                        src={flagship.heroImage}
+                        alt={flagship.title}
+                        fallbackSrc={flagship.heroImage}
+                        loading="eager"
+                        intensity={10}
+                        containerClassName="lg:col-span-7 aspect-[16/10] lg:aspect-auto lg:min-h-[420px]"
+                      >
+                        <div className="absolute inset-0 bg-brand-ink/20 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center pointer-events-none">
+                          <div className="px-4 py-2 bg-white text-brand-ink text-xs font-semibold rounded-md shadow-lg flex items-center gap-2">
+                            <Maximize2 className="w-3.5 h-3.5" />
+                            <span>Abrir Ficha y Galería</span>
+                          </div>
+                        </div>
+                      </ParallaxProjectImage>
+
+                      {/* Right: Concise Editorial Overview */}
+                      <div className="lg:col-span-5 p-7 sm:p-10 flex flex-col justify-between space-y-6">
+                        <div className="space-y-3">
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-brand-muted">
+                            <span className="font-medium text-brand-ink">{flagship.category}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{flagship.location}</span>
+                          </div>
+
+                          <h3 className="font-editorial text-3xl sm:text-5xl font-normal tracking-tight text-brand-ink group-hover:text-brand-copper transition-colors">
+                            {flagship.title}
+                          </h3>
+
+                          <p className="text-sm text-brand-muted leading-relaxed line-clamp-3">
+                            {flagship.slogan}
+                          </p>
+                        </div>
+
+                        <div className="pt-4 border-t border-brand-stone flex items-center justify-between text-xs">
+                          <div className="font-mono tabular-nums text-brand-ink font-semibold">
+                            {flagship.area}
+                          </div>
+                          <span className="font-semibold text-brand-ink group-hover:text-brand-copper transition-colors flex items-center gap-1">
+                            <span>Ver Ficha Técnica</span>
+                            <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                          </span>
+                        </div>
+                      </div>
+
+                    </div>
+                  </motion.article>
+                );
+              })()}
+
+              {/* Secondary Projects Grid with Sequential Fade-In-Up Scroll Stagger & Parallax */}
+              {filteredProjects.length > 1 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+                  {filteredProjects.slice(1).map((project, idx) => (
+                    <motion.article
+                      key={project.id}
+                      custom={idx % 3}
+                      variants={fadeInUpCardVariants}
+                      initial="hidden"
+                      whileInView="visible"
+                      viewport={{ once: true, amount: 0.14, margin: '0px 0px -45px 0px' }}
                       whileHover={
                         shouldReduceMotion
                           ? undefined
                           : {
                               scale: 1.02,
                               boxShadow: cardHoverShadow,
+                              transition: { duration: 0.38, ease: editorialEase },
                             }
                       }
                       whileTap={shouldReduceMotion ? undefined : { scale: 0.995 }}
-                      transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
-                      onClick={() => onSelectProject(flagship)}
-                      className="group bg-white rounded-xl border border-brand-stone overflow-hidden hover:border-brand-ink/30 transition-colors duration-300 cursor-pointer will-change-transform"
+                      className="group bg-white rounded-xl border border-brand-stone hover:border-brand-ink/30 overflow-hidden flex flex-col justify-between h-full cursor-pointer transition-colors duration-300 will-change-transform"
+                      onClick={() => onSelectProject(project)}
                     >
-                      <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-                        
-                        {/* Left: Uninterrupted Main Photograph with Smooth Parallax */}
+                      <div>
+                        {/* Clean Photography with Smooth Parallax */}
                         <ParallaxProjectImage
-                          src={flagship.heroImage}
-                          alt={flagship.title}
-                          fallbackSrc={flagship.heroImage}
-                          loading="eager"
-                          intensity={10}
-                          containerClassName="lg:col-span-7 aspect-[16/10] lg:aspect-auto lg:min-h-[420px]"
+                          src={project.heroImage}
+                          alt={project.title}
+                          fallbackSrc={project.heroImage}
+                          loading="lazy"
+                          intensity={8}
+                          containerClassName="aspect-[16/10]"
                         >
                           <div className="absolute inset-0 bg-brand-ink/20 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center pointer-events-none">
-                            <div className="px-4 py-2 bg-white text-brand-ink text-xs font-semibold rounded-md shadow-lg flex items-center gap-2">
+                            <div className="px-3.5 py-1.5 bg-white text-brand-ink text-xs font-semibold rounded-md shadow-lg flex items-center gap-1.5">
                               <Maximize2 className="w-3.5 h-3.5" />
-                              <span>Abrir Ficha y Galería</span>
+                              <span>Ver Obra</span>
                             </div>
                           </div>
                         </ParallaxProjectImage>
 
-                        {/* Right: Concise Editorial Overview */}
-                        <div className="lg:col-span-5 p-7 sm:p-10 flex flex-col justify-between space-y-6">
-                          <div className="space-y-3">
-                            <div className="flex flex-wrap items-center gap-2 text-xs text-brand-muted">
-                              <span className="font-medium text-brand-ink">{flagship.category}</span>
-                              <span aria-hidden="true">·</span>
-                              <span>{flagship.location}</span>
-                            </div>
-
-                            <h3 className="font-editorial text-3xl sm:text-5xl font-normal tracking-tight text-brand-ink group-hover:text-brand-copper transition-colors">
-                              {flagship.title}
-                            </h3>
-
-                            <p className="text-sm text-brand-muted leading-relaxed line-clamp-3">
-                              {flagship.slogan}
-                            </p>
+                        {/* Minimalist Editorial Card Copy */}
+                        <div className="p-6 space-y-2.5">
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-brand-muted">
+                            <span className="font-medium text-brand-ink">{project.category}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{project.location}</span>
                           </div>
 
-                          <div className="pt-4 border-t border-brand-stone flex items-center justify-between text-xs">
-                            <div className="font-mono tabular-nums text-brand-ink font-semibold">
-                              {flagship.area}
-                            </div>
-                            <span className="font-semibold text-brand-ink group-hover:text-brand-copper transition-colors flex items-center gap-1">
-                              <span>Ver Ficha Técnica</span>
-                              <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                            </span>
-                          </div>
+                          <h3 className="font-editorial text-2xl sm:text-3xl font-normal tracking-tight text-brand-ink group-hover:text-brand-copper transition-colors">
+                            {project.title}
+                          </h3>
+
+                          <p className="text-xs sm:text-sm text-brand-muted line-clamp-2 leading-relaxed">
+                            {project.slogan}
+                          </p>
                         </div>
-
                       </div>
-                    </motion.div>
-                  </FadeIn>
-                );
-              })()}
 
-              {/* Secondary Projects Grid with Individual Intersection Observer Stagger & Parallax */}
-              {filteredProjects.length > 1 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-                  {filteredProjects.slice(1).map((project, idx) => (
-                    <FadeIn
-                      key={project.id}
-                      direction="up"
-                      distance={28}
-                      duration={0.65}
-                      delay={(idx % 3) * 0.08}
-                      amount={0.12}
-                      className="h-full"
-                    >
-                      <motion.div
-                        initial={{ scale: 1, boxShadow: cardRestShadow }}
-                        whileHover={
-                          shouldReduceMotion
-                            ? undefined
-                            : {
-                                scale: 1.02,
-                                boxShadow: cardHoverShadow,
-                              }
-                        }
-                        whileTap={shouldReduceMotion ? undefined : { scale: 0.995 }}
-                        transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
-                        className="group bg-white rounded-xl border border-brand-stone hover:border-brand-ink/30 overflow-hidden flex flex-col justify-between h-full cursor-pointer transition-colors duration-300 will-change-transform"
-                        onClick={() => onSelectProject(project)}
-                      >
-                        <div>
-                          {/* Clean Photography with Smooth Parallax */}
-                          <ParallaxProjectImage
-                            src={project.heroImage}
-                            alt={project.title}
-                            fallbackSrc={project.heroImage}
-                            loading="lazy"
-                            intensity={8}
-                            containerClassName="aspect-[16/10]"
-                          >
-                            <div className="absolute inset-0 bg-brand-ink/20 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center pointer-events-none">
-                              <div className="px-3.5 py-1.5 bg-white text-brand-ink text-xs font-semibold rounded-md shadow-lg flex items-center gap-1.5">
-                                <Maximize2 className="w-3.5 h-3.5" />
-                                <span>Ver Obra</span>
-                              </div>
-                            </div>
-                          </ParallaxProjectImage>
-
-                          {/* Minimalist Editorial Card Copy */}
-                          <div className="p-6 space-y-2.5">
-                            <div className="flex flex-wrap items-center gap-1.5 text-xs text-brand-muted">
-                              <span className="font-medium text-brand-ink">{project.category}</span>
-                              <span aria-hidden="true">·</span>
-                              <span>{project.location}</span>
-                            </div>
-
-                            <h3 className="font-editorial text-2xl sm:text-3xl font-normal tracking-tight text-brand-ink group-hover:text-brand-copper transition-colors">
-                              {project.title}
-                            </h3>
-
-                            <p className="text-xs sm:text-sm text-brand-muted line-clamp-2 leading-relaxed">
-                              {project.slogan}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="px-6 pb-5 pt-3 border-t border-brand-stone/70 flex items-center justify-between text-xs">
-                          <span className="font-mono tabular-nums text-brand-muted">
-                            {project.area}
-                          </span>
-                          <span className="font-semibold text-brand-ink group-hover:text-brand-copper transition-colors flex items-center gap-1">
-                            <span>Explorar</span>
-                            <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                          </span>
-                        </div>
-                      </motion.div>
-                    </FadeIn>
+                      <div className="px-6 pb-5 pt-3 border-t border-brand-stone/70 flex items-center justify-between text-xs">
+                        <span className="font-mono tabular-nums text-brand-muted">
+                          {project.area}
+                        </span>
+                        <span className="font-semibold text-brand-ink group-hover:text-brand-copper transition-colors flex items-center gap-1">
+                          <span>Explorar</span>
+                          <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        </span>
+                      </div>
+                    </motion.article>
                   ))}
                 </div>
               )}
@@ -451,12 +486,20 @@ export const ProjectsCatalog: React.FC<ProjectsCatalogProps> = ({
                   <div className="col-span-2 text-right">Superficie</div>
                 </div>
 
-                {filteredProjects.map((project) => {
+                {filteredProjects.map((project, idx) => {
                   const isHovered = activePreviewProject?.id === project.id;
                   return (
-                    <button
+                    <motion.button
                       key={project.id}
                       type="button"
+                      initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 18 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.2, margin: '0px 0px -25px 0px' }}
+                      transition={{
+                        duration: shouldReduceMotion ? 0.01 : 0.55,
+                        delay: shouldReduceMotion ? 0 : Math.min(idx * 0.05, 0.35),
+                        ease: editorialEase,
+                      }}
                       onMouseEnter={() => setHoveredProjectId(project.id)}
                       onFocus={() => setHoveredProjectId(project.id)}
                       onClick={() => onSelectProject(project)}
@@ -492,7 +535,7 @@ export const ProjectsCatalog: React.FC<ProjectsCatalogProps> = ({
                           }`}
                         />
                       </div>
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
@@ -501,17 +544,21 @@ export const ProjectsCatalog: React.FC<ProjectsCatalogProps> = ({
               {activePreviewProject && (
                 <div className="lg:col-span-5 lg:sticky lg:top-28">
                   <motion.div
-                    initial={{ scale: 1, boxShadow: cardRestShadow }}
+                    custom={1}
+                    variants={fadeInUpCardVariants}
+                    initial="hidden"
+                    whileInView="visible"
+                    viewport={{ once: true, amount: 0.14 }}
                     whileHover={
                       shouldReduceMotion
                         ? undefined
                         : {
                             scale: 1.02,
                             boxShadow: cardHoverShadow,
+                            transition: { duration: 0.38, ease: editorialEase },
                           }
                     }
                     whileTap={shouldReduceMotion ? undefined : { scale: 0.995 }}
-                    transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
                     onClick={() => onSelectProject(activePreviewProject)}
                     className="bg-white rounded-xl border border-brand-stone overflow-hidden hover:border-brand-ink/30 transition-colors duration-300 cursor-pointer group will-change-transform"
                   >
