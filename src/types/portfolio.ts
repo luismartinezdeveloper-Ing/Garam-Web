@@ -55,24 +55,6 @@ export interface ValuePillar {
   description: string;
 }
 
-export interface SlideData {
-  pageNumber: number; // 1 to 40
-  formattedPage: string; // "001 / 039"
-  sectionNumber?: string;
-  sectionTitle?: string;
-  slideTitle: string;
-  subtitle?: string;
-  bodyText?: string[];
-  metaFields?: { label: string; value: string }[];
-  category?: string;
-  imageUrl?: string;
-  imageCaption?: string;
-  secondaryImages?: { url: string; label: string }[];
-  isCover?: boolean;
-  isSectionDivider?: boolean;
-  isClosing?: boolean;
-}
-
 export interface InquiryFormData {
   name: string;
   email: string;

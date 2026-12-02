@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { Download, Share, PlusSquare, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 
 interface PWAInstallButtonProps {
   variant?: 'header' | 'mobile';
@@ -11,6 +12,13 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
 }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showGuideModal, setShowGuideModal] = useState(false);
+  const modalRef = useRef<HTMLDivElement | null>(null);
+
+  const closeGuideModal = useCallback(() => {
+    setShowGuideModal(false);
+  }, []);
+
+  useAccessibleDialog(showGuideModal, modalRef, closeGuideModal);
 
   // Only render when the browser offers native PWA installation or on iOS/iPadOS devices, and not yet installed.
   if (isInstalled || (!isInstallable && !isIOS)) {
@@ -34,7 +42,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         title="Instalar Portafolio GARAM en tu dispositivo"
         className={
           variant === 'mobile'
-            ? 'garam-glass-button garam-glass-button--quiet flex size-9 items-center justify-center rounded-md text-white transition-all cursor-pointer shrink-0'
+            ? 'garam-glass-button garam-glass-button--quiet flex size-10 items-center justify-center rounded-md text-white transition-all cursor-pointer shrink-0'
             : 'flex size-9 items-center justify-center rounded-md text-white/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0'
         }
       >
@@ -47,15 +55,20 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 font-sans cursor-pointer"
         >
           <div
+            ref={modalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pwa-install-guide-title"
+            tabIndex={-1}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-xl bg-brand-paper border border-brand-stone p-6 sm:p-7 shadow-2xl text-brand-ink space-y-5 cursor-default"
+            className="w-full max-w-md rounded-xl bg-brand-paper border border-brand-stone p-6 sm:p-7 shadow-2xl text-brand-ink space-y-5 cursor-default focus:outline-none"
           >
             <div className="flex items-start justify-between gap-4 border-b border-brand-stone pb-4">
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-widest text-brand-copper">
                   MODO DOSSIER OFFLINE
                 </div>
-                <h3 className="font-editorial text-2xl sm:text-3xl font-normal text-brand-ink mt-1">
+                <h3 id="pwa-install-guide-title" className="font-editorial text-2xl sm:text-3xl font-normal text-brand-ink mt-1">
                   Instalar en iPhone / iPad
                 </h3>
               </div>

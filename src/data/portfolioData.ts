@@ -1,4 +1,4 @@
-import { Project, ServiceItem, ValuePillar, SlideData } from '../types/portfolio';
+import { Project, ServiceItem, ValuePillar } from '../types/portfolio';
 
 export const COMPANY_INFO = {
   name: 'GARAM CONSTRUCTORES',
@@ -348,11 +348,9 @@ export const PROJECTS: Project[] = [
         caption: 'Casa Blanca Galipán · Urbanismo y terrazas escalonadas en ladera de montaña',
       },
       {
-        type: 'antes_despues',
+        type: 'obra',
         url: '/obras/portfolio/p03-galipan.webp',
-        caption: 'Casa Blanca Galipán · Terrazas para seis cabañas boutique: registro comparativo antes y después',
-        beforeUrl: '/obras/portfolio/p03-galipan.webp',
-        afterUrl: '/obras/portfolio/p03-galipan.webp',
+        caption: 'Casa Blanca Galipán · Conformación de seis plataformas geotécnicas para cabañas ecológicas boutique',
       },
     ],
   },
@@ -671,6 +669,3 @@ export const PROJECTS: Project[] = [
     ],
   },
 ];
-
-// Legacy slide deck data purged in favor of pure web editorial architecture
-export const SLIDES_DATA: SlideData[] = [];

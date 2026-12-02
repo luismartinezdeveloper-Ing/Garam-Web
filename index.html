@@ -37,18 +37,32 @@
     </script>
     <title>GARAM Constructores | De la visión a la obra</title>
     <meta name="description" content="GARAM Constructores: promoción, gerencia y construcción de espacios residenciales, comerciales y corporativos en Caracas y Galipán." />
-    <meta name="theme-color" content="#0d1527" />
+    <meta name="theme-color" content="#25225a" />
+    <script>
+      (function() {
+        try {
+          var saved = window.localStorage.getItem('garam-editorial-theme');
+          if (saved === 'dark') {
+            document.documentElement.classList.add('dark');
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', '#0d1527');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="GARAM" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="/garam-logo.svg" />
-    
+    <link rel="canonical" href="https://garamconstructores.com/" />
+
     <!-- OpenGraph Metadata for Social & WhatsApp Previews -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="GARAM Constructores" />
     <meta property="og:locale" content="es_VE" />
+    <meta property="og:url" content="https://garamconstructores.com/" />
     <meta property="og:title" content="GARAM Constructores | De la visión a la obra" />
     <meta property="og:description" content="GARAM Constructores: promoción, gerencia y construcción de espacios residenciales, comerciales y corporativos en Caracas y Galipán." />
     <meta property="og:image" content="/og-image.jpg" />
@@ -61,160 +75,403 @@
     <meta name="twitter:image" content="/og-image.jpg" />
     <meta name="twitter:image:alt" content="Casa 33, proyecto residencial de GARAM Constructores en Altamira, Caracas" />
 
-    <!-- Schema.org JSON-LD Structured Data for Elite Real Estate & Construction SEO -->
+    <!-- Schema.org JSON-LD Structured Data (Hierarchical Graph) -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@graph": [
         {
-          "@type": "GeneralContractor",
+          "@type": ["GeneralContractor", "Organization"],
           "@id": "https://garamconstructores.com/#organization",
           "name": "GARAM Constructores",
+          "legalName": "GARAM Constructores",
           "alternateName": ["GARAM", "GARAM Constructores C.A."],
-          "url": "https://garamconstructores.com",
-          "logo": "/garam-logo.svg",
-          "description": "Firma de promoción, gerencia de proyectos y construcción de edificaciones de alta gama residenciales, comerciales, corporativas y hospitalarias en Caracas y Galipán.",
+          "slogan": "Construimos los espacios donde habita la excelencia.",
+          "url": "https://garamconstructores.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "@id": "https://garamconstructores.com/#logo",
+            "url": "https://garamconstructores.com/pwa-512x512.png",
+            "contentUrl": "https://garamconstructores.com/pwa-512x512.png",
+            "width": 512,
+            "height": 512,
+            "caption": "GARAM Constructores"
+          },
+          "image": {
+            "@id": "https://garamconstructores.com/#primaryimage"
+          },
+          "description": "Empresa dedicada a la promoción inmobiliaria, gerencia de proyectos y construcción de espacios residenciales, comerciales, corporativos y de salud en Caracas y Galipán.",
+          "telephone": "+58-212-999-8800",
+          "email": "contacto@garam.com.co",
+          "priceRange": "$$$$",
           "address": {
             "@type": "PostalAddress",
+            "streetAddress": "Centro Gerencial Las Mercedes, Urb. Las Mercedes",
             "addressLocality": "Caracas",
             "addressRegion": "Miranda",
+            "postalCode": "1060",
             "addressCountry": "VE"
           },
+          "geo": {
+            "@type": "GeoCoordinates",
+            "latitude": 10.482103,
+            "longitude": -66.86036
+          },
+          "hasMap": "https://www.google.com/maps/search/?api=1&query=Centro+Gerencial+Las+Mercedes+Caracas",
+          "openingHours": ["Mo-Fr 08:00-18:00"],
+          "openingHoursSpecification": [
+            {
+              "@type": "OpeningHoursSpecification",
+              "dayOfWeek": [
+                "Monday",
+                "Tuesday",
+                "Wednesday",
+                "Thursday",
+                "Friday"
+              ],
+              "opens": "08:00",
+              "closes": "18:00"
+            }
+          ],
+          "sameAs": [
+            "https://www.instagram.com/garamconstructores",
+            "https://www.linkedin.com/company/garam-constructores"
+          ],
+          "contactPoint": [
+            {
+              "@type": "ContactPoint",
+              "contactType": "customer service",
+              "telephone": "+58-212-999-8800",
+              "email": "contacto@garam.com.co",
+              "areaServed": "VE",
+              "availableLanguage": ["es"]
+            }
+          ],
           "areaServed": [
-            "Altamira, Caracas",
-            "La Castellana, Caracas",
-            "El Rosal, Caracas",
-            "Galipán, Edo. La Guaira",
-            "Chacao, Caracas"
+            { "@type": "Place", "name": "Altamira, Caracas" },
+            { "@type": "Place", "name": "La Castellana, Caracas" },
+            { "@type": "Place", "name": "El Rosal, Caracas" },
+            { "@type": "Place", "name": "Chacao, Caracas" },
+            { "@type": "Place", "name": "Las Mercedes, Caracas" },
+            { "@type": "Place", "name": "Galipán, Edo. La Guaira" }
           ],
           "knowsAbout": [
+            "Promoción Inmobiliaria",
+            "Gerencia de Proyectos BIM / Gantt",
             "Estructuras de Concreto Armado Obra Limpia",
             "Urbanismo y Estabilización Geotécnica de Terrazas",
             "Edificaciones Comerciales y Sedes Corporativas",
-            "Infraestructura Hospitalaria de Urgencias Médicas",
-            "Construcción Residencial Unifamiliar y Multifamiliar de Lujo"
+            "Infraestructura Hospitalaria y Centros de Urgencias"
           ],
           "hasOfferCatalog": {
-            "@type": "OfferCatalog",
-            "name": "Servicios de Construcción e Ingeniería GARAM",
-            "itemListElement": [
-              {
-                "@type": "Offer",
-                "itemOffered": {
-                  "@type": "Service",
-                  "name": "Construcción Residencial de Alta Gama",
-                  "description": "Edificación y gerencia de residencias unifamiliares y complejos multifamiliares con acabados premium."
-                }
-              },
-              {
-                "@type": "Offer",
-                "itemOffered": {
-                  "@type": "Service",
-                  "name": "Urbanismo e Ingeniería Geotécnica",
-                  "description": "Movimientos de tierra, terrazas en pendiente, muros de contención y vialidad en topografías complejas."
-                }
-              },
-              {
-                "@type": "Offer",
-                "itemOffered": {
-                  "@type": "Service",
-                  "name": "Habilitación de Oficinas Corporativas y Sedes Empresariales",
-                  "description": "Acondicionamiento integral, tabiquería técnica, climatización e iluminación acústica para corporaciones."
-                }
-              },
-              {
-                "@type": "Offer",
-                "itemOffered": {
-                  "@type": "Service",
-                  "name": "Construcción Especializada y Centros de Salud",
-                  "description": "Clínicas, centros de urgencias 911, gases medicinales, salas plomadas y normativas hospitalarias."
-                }
+            "@id": "https://garamconstructores.com/#services"
+          }
+        },
+        {
+          "@type": "OfferCatalog",
+          "@id": "https://garamconstructores.com/#services",
+          "name": "Disciplinas y Servicios de GARAM Constructores",
+          "itemListElement": [
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Promoción",
+                "description": "Identificación, factibilidad técnica y estructuración financiera de oportunidades inmobiliarias con visión a largo plazo.",
+                "provider": { "@id": "https://garamconstructores.com/#organization" }
               }
-            ]
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Gerencia de Proyecto",
+                "description": "Coordinación integral de arquitectura, ingenierías, presupuestos, planificación BIM/Gantt y permisología.",
+                "provider": { "@id": "https://garamconstructores.com/#organization" }
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Construcción",
+                "description": "Ejecución de obras residenciales, comerciales y corporativas bajo estándares premium de calidad estructural y acabados.",
+                "provider": { "@id": "https://garamconstructores.com/#organization" }
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Remodelaciones",
+                "description": "Rehabilitación estructural, actualización electromecánica y transformación boutique de espacios existentes.",
+                "provider": { "@id": "https://garamconstructores.com/#organization" }
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Urbanismo",
+                "description": "Movimientos de tierra, estabilización geotécnica de taludes, terrazas en montaña, vialidad e infraestructura.",
+                "provider": { "@id": "https://garamconstructores.com/#organization" }
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Construcción Especializada",
+                "description": "Centros de salud, unidades de urgencias médicas, gases medicinales y proyectos técnicos bajo normativa hospitalaria.",
+                "provider": { "@id": "https://garamconstructores.com/#organization" }
+              }
+            }
+          ]
+        },
+        {
+          "@type": "ImageObject",
+          "@id": "https://garamconstructores.com/#primaryimage",
+          "url": "https://garamconstructores.com/og-image.jpg",
+          "contentUrl": "https://garamconstructores.com/og-image.jpg",
+          "caption": "Casa 33, proyecto residencial de GARAM Constructores en Altamira, Caracas"
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://garamconstructores.com/#website",
+          "url": "https://garamconstructores.com/",
+          "name": "GARAM Constructores",
+          "description": "Portafolio de arquitectura, ingeniería y construcción de GARAM Constructores.",
+          "inLanguage": "es-VE",
+          "publisher": {
+            "@id": "https://garamconstructores.com/#organization"
+          }
+        },
+        {
+          "@type": "CollectionPage",
+          "@id": "https://garamconstructores.com/#webpage",
+          "url": "https://garamconstructores.com/",
+          "name": "GARAM Constructores | De la visión a la obra",
+          "description": "GARAM Constructores: promoción, gerencia y construcción de espacios residenciales, comerciales y corporativos en Caracas y Galipán.",
+          "inLanguage": "es-VE",
+          "isPartOf": {
+            "@id": "https://garamconstructores.com/#website"
+          },
+          "about": {
+            "@id": "https://garamconstructores.com/#organization"
+          },
+          "publisher": {
+            "@id": "https://garamconstructores.com/#organization"
+          },
+          "primaryImageOfPage": {
+            "@id": "https://garamconstructores.com/#primaryimage"
+          },
+          "breadcrumb": {
+            "@id": "https://garamconstructores.com/#breadcrumb"
+          },
+          "mainEntity": {
+            "@id": "https://garamconstructores.com/#portfolio"
           }
         },
         {
           "@type": "ItemList",
           "@id": "https://garamconstructores.com/#portfolio",
           "name": "Portafolio de 11 Obras Mayores - GARAM Constructores",
-          "description": "Catálogo de proyectos ejecutados y en ejecución en Caracas y Galipán",
+          "description": "Catálogo de proyectos ejecutados, en ejecución y por ejecutar en Caracas y Galipán.",
+          "numberOfItems": 11,
+          "mainEntityOfPage": {
+            "@id": "https://garamconstructores.com/#webpage"
+          },
           "itemListElement": [
             {
               "@type": "ListItem",
               "position": 1,
-              "name": "Casa 33",
-              "description": "Residencia unifamiliar contemporánea en Altamira, 1.321 m²."
+              "item": {
+                "@type": "CreativeWork",
+                "@id": "https://garamconstructores.com/?obra=casa-33#project",
+                "name": "Casa 33",
+                "description": "Residencia unifamiliar contemporánea en Altamira, 1.321 m².",
+                "url": "https://garamconstructores.com/?obra=casa-33",
+                "image": "https://garamconstructores.com/obras/casa-33-garam.webp",
+                "locationCreated": { "@type": "Place", "name": "Urb. Altamira, Caracas" },
+                "creator": { "@id": "https://garamconstructores.com/#organization" }
+              }
             },
             {
               "@type": "ListItem",
               "position": 2,
-              "name": "Casa AM",
-              "description": "Vivienda en concreto obra limpia y vegetación continua, 2.476 m²."
+              "item": {
+                "@type": "CreativeWork",
+                "@id": "https://garamconstructores.com/?obra=casa-am#project",
+                "name": "Casa AM",
+                "description": "Vivienda en concreto obra limpia y vegetación continua, 2.476,44 m².",
+                "url": "https://garamconstructores.com/?obra=casa-am",
+                "image": "https://garamconstructores.com/obras/casa-am/casa-am-fachada.webp",
+                "locationCreated": { "@type": "Place", "name": "Caracas" },
+                "creator": { "@id": "https://garamconstructores.com/#organization" }
+              }
             },
             {
               "@type": "ListItem",
               "position": 3,
-              "name": "Casa Blanca Galipán",
-              "description": "Urbanismo y 6 terrazas estabilizadas en el Parque Nacional El Ávila, 11.300 m²."
+              "item": {
+                "@type": "CreativeWork",
+                "@id": "https://garamconstructores.com/?obra=casa-blanca-galipan#project",
+                "name": "Casa Blanca Galipán",
+                "description": "Urbanismo y 6 terrazas estabilizadas en el Parque Nacional El Ávila, parcela de 11.300 m².",
+                "url": "https://garamconstructores.com/?obra=casa-blanca-galipan",
+                "image": "https://garamconstructores.com/obras/portfolio/p03-galipan.webp",
+                "locationCreated": { "@type": "Place", "name": "Galipán, Edo. La Guaira" },
+                "creator": { "@id": "https://garamconstructores.com/#organization" }
+              }
             },
             {
               "@type": "ListItem",
               "position": 4,
-              "name": "Tienda + Restaurante",
-              "description": "Edificación comercial vertical con arcos de mosaico cobalto y escalera helicoidal, 1.250 m² en Altamira."
+              "item": {
+                "@type": "CreativeWork",
+                "@id": "https://garamconstructores.com/?obra=tienda-restaurante#project",
+                "name": "Tienda + Restaurante",
+                "description": "Edificación comercial vertical con arcos de mosaico cobalto y escalera helicoidal, 1.250 m² en Altamira.",
+                "url": "https://garamconstructores.com/?obra=tienda-restaurante",
+                "image": "https://garamconstructores.com/obras/portfolio/p04-comercial.webp",
+                "locationCreated": { "@type": "Place", "name": "Altamira, Caracas" },
+                "creator": { "@id": "https://garamconstructores.com/#organization" }
+              }
             },
             {
               "@type": "ListItem",
               "position": 5,
-              "name": "FENDI",
-              "description": "Rehabilitación integral de edificio residencial en La Castellana con 3 residencias de lujo y penthouse."
+              "item": {
+                "@type": "CreativeWork",
+                "@id": "https://garamconstructores.com/?obra=fendi#project",
+                "name": "FENDI",
+                "description": "Rehabilitación integral de edificio residencial en La Castellana con 3 residencias de lujo y penthouse.",
+                "url": "https://garamconstructores.com/?obra=fendi",
+                "image": "https://garamconstructores.com/obras/portfolio/p05-fendi.webp",
+                "locationCreated": { "@type": "Place", "name": "Urb. La Castellana, Caracas" },
+                "creator": { "@id": "https://garamconstructores.com/#organization" }
+              }
             },
             {
               "@type": "ListItem",
               "position": 6,
-              "name": "Residencias Caroní",
-              "description": "Edificio residencial insignia en Altamira con profundos voladizos de concreto y jardines biofílicos."
+              "item": {
+                "@type": "CreativeWork",
+                "@id": "https://garamconstructores.com/?obra=residencias-caroni#project",
+                "name": "Residencias Caroní",
+                "description": "Edificio residencial insignia en Altamira con profundos voladizos de concreto y jardines biofílicos.",
+                "url": "https://garamconstructores.com/?obra=residencias-caroni",
+                "image": "https://garamconstructores.com/obras/portfolio/p06-caroni.webp",
+                "locationCreated": { "@type": "Place", "name": "Altamira, Caracas" },
+                "creator": { "@id": "https://garamconstructores.com/#organization" }
+              }
             },
             {
               "@type": "ListItem",
               "position": 7,
-              "name": "Quinta San Francisco",
-              "description": "Residencia unifamiliar vanguardista de 1.914 m² en Altamira."
+              "item": {
+                "@type": "CreativeWork",
+                "@id": "https://garamconstructores.com/?obra=quinta-san-francisco#project",
+                "name": "Quinta San Francisco",
+                "description": "Residencia unifamiliar vanguardista de 1.914,59 m² en Altamira.",
+                "url": "https://garamconstructores.com/?obra=quinta-san-francisco",
+                "image": "https://garamconstructores.com/obras/portfolio/p07-sanfrancisco.webp",
+                "locationCreated": { "@type": "Place", "name": "Altamira, Caracas" },
+                "creator": { "@id": "https://garamconstructores.com/#organization" }
+              }
             },
             {
               "@type": "ListItem",
               "position": 8,
-              "name": "Torre El Rosal — Piso 10",
-              "description": "Adecuación integral de 500 m² de oficinas corporativas de alta tecnología en El Rosal."
+              "item": {
+                "@type": "CreativeWork",
+                "@id": "https://garamconstructores.com/?obra=torre-el-rosal-p10#project",
+                "name": "Torre El Rosal — Piso 10",
+                "description": "Adecuación integral de 500 m² de oficinas corporativas de alta tecnología en El Rosal.",
+                "url": "https://garamconstructores.com/?obra=torre-el-rosal-p10",
+                "image": "https://garamconstructores.com/obras/portfolio/p08-rosalp10.webp",
+                "locationCreated": { "@type": "Place", "name": "El Rosal, Caracas" },
+                "creator": { "@id": "https://garamconstructores.com/#organization" }
+              }
             },
             {
               "@type": "ListItem",
               "position": 9,
-              "name": "Torre El Rosal — Piso 6",
-              "description": "Oficinas corporativas en planta libre con diseño industrial cálido, 500 m²."
+              "item": {
+                "@type": "CreativeWork",
+                "@id": "https://garamconstructores.com/?obra=torre-el-rosal-p6#project",
+                "name": "Torre El Rosal — Piso 6",
+                "description": "Oficinas corporativas en planta libre con diseño industrial cálido, 500 m².",
+                "url": "https://garamconstructores.com/?obra=torre-el-rosal-p6",
+                "image": "https://garamconstructores.com/obras/portfolio/p09-rosalp6.webp",
+                "locationCreated": { "@type": "Place", "name": "El Rosal, Caracas" },
+                "creator": { "@id": "https://garamconstructores.com/#organization" }
+              }
             },
             {
               "@type": "ListItem",
               "position": 10,
-              "name": "Urgencias 9·11 La Candelaria",
-              "description": "Centro médico de urgencias desarrollado en 4 niveles con tecnología hospitalaria normada."
+              "item": {
+                "@type": "CreativeWork",
+                "@id": "https://garamconstructores.com/?obra=urgencias-la-candelaria#project",
+                "name": "Urgencias 9·11 La Candelaria",
+                "description": "Centro médico de urgencias desarrollado en 4 niveles con tecnología hospitalaria normada, 453,38 m².",
+                "url": "https://garamconstructores.com/?obra=urgencias-la-candelaria",
+                "image": "https://garamconstructores.com/obras/portfolio/p10-candelaria.webp",
+                "locationCreated": { "@type": "Place", "name": "La Candelaria, Caracas" },
+                "creator": { "@id": "https://garamconstructores.com/#organization" }
+              }
             },
             {
               "@type": "ListItem",
               "position": 11,
-              "name": "Urgencias 9·11 Torre Europa",
-              "description": "Unidad de urgencias de 2 niveles en plena Av. Francisco de Miranda, Chacao."
+              "item": {
+                "@type": "CreativeWork",
+                "@id": "https://garamconstructores.com/?obra=urgencias-torre-europa#project",
+                "name": "Urgencias 9·11 Torre Europa",
+                "description": "Unidad de urgencias de 2 niveles en plena Av. Francisco de Miranda, Chacao, 437,15 m².",
+                "url": "https://garamconstructores.com/?obra=urgencias-torre-europa",
+                "image": "https://garamconstructores.com/obras/portfolio/p11-europa.webp",
+                "locationCreated": { "@type": "Place", "name": "El Rosal, Chacao, Caracas" },
+                "creator": { "@id": "https://garamconstructores.com/#organization" }
+              }
+            }
+          ]
+        },
+        {
+          "@type": "BreadcrumbList",
+          "@id": "https://garamconstructores.com/#breadcrumb",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Inicio",
+              "item": "https://garamconstructores.com/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Portafolio de Obras",
+              "item": "https://garamconstructores.com/#obras"
             }
           ]
         }
       ]
     }
     </script>
+    <link
+      rel="preload"
+      as="image"
+      type="image/avif"
+      imagesrcset="/obras/casa-33-garam-960.avif 960w, /obras/casa-33-garam.avif 1920w"
+      imagesizes="100vw"
+      fetchpriority="high"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   </head>
-  <body class="bg-[#f6f3ed] text-[#25225a] antialiased font-sans selection:bg-[#8b5e3c] selection:text-white">
+  <body class="bg-brand-paper text-brand-ink antialiased font-sans selection:bg-brand-copper selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

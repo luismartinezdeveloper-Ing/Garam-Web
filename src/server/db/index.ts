@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import fs from 'fs';
@@ -21,7 +22,8 @@ function loadLocalLeads(): any[] {
   try {
     if (fs.existsSync(LEADS_FILE)) {
       const data = fs.readFileSync(LEADS_FILE, 'utf-8');
-      return JSON.parse(data);
+      const parsed = JSON.parse(data);
+      return Array.isArray(parsed) ? parsed : [];
     }
   } catch (err) {
     console.error('Error reading local leads.json:', err);
@@ -34,7 +36,9 @@ function saveLocalLeads(records: any[]) {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
-    fs.writeFileSync(LEADS_FILE, JSON.stringify(records, null, 2), 'utf-8');
+    const tmpFile = path.join(DATA_DIR, `.leads.${process.pid}.${crypto.randomUUID()}.tmp`);
+    fs.writeFileSync(tmpFile, JSON.stringify(records, null, 2), 'utf-8');
+    fs.renameSync(tmpFile, LEADS_FILE);
   } catch (err) {
     console.error('Error writing local leads.json:', err);
   }
@@ -78,12 +82,22 @@ class FallbackDb {
     return {
       values: async (data: any) => {
         const current = loadLocalLeads();
+        const now = new Date().toISOString();
         const record = {
-          id: data.id || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)),
-          createdAt: new Date().toISOString(),
-          consentAt: new Date().toISOString(),
+          id: crypto.randomUUID(),
+          referenceId: data.referenceId,
+          clientIp: data.clientIp ?? null,
+          name: data.name,
+          email: data.email ?? null,
+          phone: data.phone ?? null,
+          service: data.service,
+          area: data.area,
+          location: data.location,
+          timeline: data.timeline,
+          comments: data.comments ?? null,
           status: 'new',
-          ...data,
+          createdAt: now,
+          consentAt: now,
         };
         current.unshift(record);
         saveLocalLeads(current);
@@ -102,7 +116,11 @@ if (connectionString) {
       max: 5,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,
-      ssl: connectionString.includes('sslmode=require') ? { rejectUnauthorized: false } : undefined,
+      ssl: connectionString.includes('sslmode=no-verify')
+        ? { rejectUnauthorized: false }
+        : connectionString.includes('sslmode=require')
+          ? { rejectUnauthorized: true }
+          : undefined,
     });
     dbInstance = drizzle(pool, { schema: { leads } });
   } catch (e) {

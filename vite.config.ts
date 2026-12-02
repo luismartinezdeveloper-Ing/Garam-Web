@@ -88,7 +88,7 @@ export default defineConfig(() => {
               },
             },
             {
-              urlPattern: /\/obras\/.*\.(?:jpg|jpeg|png|webp)$/i,
+              urlPattern: /\/obras\/.*\.(?:avif|webp|jpg|jpeg|png)$/i,
               handler: 'CacheFirst',
               options: {
                 cacheName: 'garam-portfolio-images-cache',
@@ -104,8 +104,7 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
-          type: 'module',
+          enabled: false,
         },
       }),
     ],
@@ -115,22 +114,20 @@ export default defineConfig(() => {
       },
     },
     build: {
-      chunkSizeWarningLimit: 1200,
+      chunkSizeWarningLimit: 500,
       rollupOptions: {
         output: {
           manualChunks(id: string) {
-            if (id.includes('node_modules')) {
-              if (id.includes('react') || id.includes('react-dom')) {
-                return 'vendor-react';
-              }
-              if (id.includes('framer-motion') || id.includes('motion')) {
-                return 'vendor-motion';
-              }
-              if (id.includes('lucide-react')) {
-                return 'vendor-icons';
-              }
-              return 'vendor-other';
+            if (
+              id.includes('jsx-runtime') ||
+              /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)
+            ) {
+              return 'vendor-react';
             }
+            if (/[\\/]node_modules[\\/]lucide-react[\\/]/.test(id)) {
+              return 'vendor-icons';
+            }
+            return undefined;
           },
         },
       },

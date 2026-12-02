@@ -3,6 +3,7 @@ import { Project } from '../types/portfolio';
 
 interface SeoHeadManagerProps {
   activeProject: Project | null;
+  activeCategory?: string;
 }
 
 const DEFAULT_TITLE = 'GARAM Constructores | De la visión a la obra';
@@ -10,17 +11,30 @@ const DEFAULT_DESCRIPTION =
   'GARAM Constructores: promoción, gerencia y construcción de espacios residenciales, comerciales, corporativos y hospitalarios en Caracas y Galipán.';
 const DEFAULT_IMAGE = '/og-image.jpg';
 
-export const SeoHeadManager: React.FC<SeoHeadManagerProps> = ({ activeProject }) => {
+export const SeoHeadManager: React.FC<SeoHeadManagerProps> = ({
+  activeProject,
+  activeCategory = 'Todos',
+}) => {
   useEffect(() => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://garamconstructores.com';
-    const currentUrl =
+    const origin =
+      typeof window !== 'undefined'
+        ? window.location.origin
+        : 'https://garamconstructores.com';
+    const baseUrl =
       typeof window !== 'undefined'
         ? `${window.location.origin}${window.location.pathname}`
         : 'https://garamconstructores.com/';
+    const currentUrl = activeProject
+      ? `${baseUrl}?obra=${encodeURIComponent(activeProject.id)}`
+      : baseUrl;
+
+    const hasCategory = Boolean(activeCategory && activeCategory !== 'Todos');
 
     const title = activeProject
       ? `${activeProject.title} (${activeProject.location}) | GARAM Constructores`
-      : DEFAULT_TITLE;
+      : hasCategory
+        ? `Obras ${activeCategory} | GARAM Constructores`
+        : DEFAULT_TITLE;
 
     const description = activeProject
       ? `${activeProject.title} en ${activeProject.location} (${activeProject.area}): ${activeProject.slogan}`
@@ -34,7 +48,12 @@ export const SeoHeadManager: React.FC<SeoHeadManagerProps> = ({ activeProject })
 
     document.title = title;
 
-    const setMetaTag = (selector: string, attr: 'name' | 'property', key: string, content: string) => {
+    const setMetaTag = (
+      selector: string,
+      attr: 'name' | 'property',
+      key: string,
+      content: string
+    ) => {
       let el = document.head.querySelector<HTMLMetaElement>(selector);
       if (!el) {
         el = document.createElement('meta');
@@ -76,6 +95,8 @@ export const SeoHeadManager: React.FC<SeoHeadManagerProps> = ({ activeProject })
       const structuredData = {
         '@context': 'https://schema.org',
         '@type': 'CreativeWork',
+        '@id': `${currentUrl}#project`,
+        url: currentUrl,
         name: activeProject.title,
         headline: activeProject.subtitle,
         description: activeProject.memoria,
@@ -85,8 +106,13 @@ export const SeoHeadManager: React.FC<SeoHeadManagerProps> = ({ activeProject })
           name: activeProject.location,
         },
         creator: {
-          '@type': 'GeneralContractor',
+          '@type': ['GeneralContractor', 'Organization'],
+          '@id': 'https://garamconstructores.com/#organization',
           name: 'GARAM Constructores',
+        },
+        mainEntityOfPage: {
+          '@type': 'WebPage',
+          '@id': currentUrl,
         },
         keywords: activeProject.materials.join(', '),
       };
@@ -94,7 +120,62 @@ export const SeoHeadManager: React.FC<SeoHeadManagerProps> = ({ activeProject })
     } else if (schemaScript) {
       schemaScript.remove();
     }
-  }, [activeProject]);
+
+    // Dynamic Hierarchical BreadcrumbList JSON-LD
+    const breadcrumbScriptId = 'garam-dynamic-breadcrumb-schema';
+    let breadcrumbScript = document.getElementById(breadcrumbScriptId) as HTMLScriptElement | null;
+    if (!breadcrumbScript) {
+      breadcrumbScript = document.createElement('script');
+      breadcrumbScript.id = breadcrumbScriptId;
+      breadcrumbScript.type = 'application/ld+json';
+      document.head.appendChild(breadcrumbScript);
+    }
+
+    const breadcrumbCategory = activeProject ? activeProject.category : hasCategory ? activeCategory : null;
+    const breadcrumbItems: Array<{
+      '@type': 'ListItem';
+      position: number;
+      name: string;
+      item: string;
+    }> = [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Inicio',
+        item: baseUrl,
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Portafolio de Obras',
+        item: `${baseUrl}#obras`,
+      },
+    ];
+
+    if (breadcrumbCategory) {
+      breadcrumbItems.push({
+        '@type': 'ListItem',
+        position: 3,
+        name: breadcrumbCategory,
+        item: `${baseUrl}#obras`,
+      });
+    }
+
+    if (activeProject) {
+      breadcrumbItems.push({
+        '@type': 'ListItem',
+        position: breadcrumbItems.length + 1,
+        name: activeProject.title,
+        item: currentUrl,
+      });
+    }
+
+    breadcrumbScript.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: breadcrumbItems,
+    });
+  }, [activeProject, activeCategory]);
 
   return null;
 };

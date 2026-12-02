@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   color-scheme: light;
@@ -246,93 +247,84 @@ html.dark .garam-glass-mobile-menu {
 
 @keyframes garam-film-photo-reveal {
   0%,
-  16% {
-    clip-path: inset(0 100% 0 0);
-    opacity: 0.04;
-    transform: scale(1.055);
-  }
-
-  24% {
-    clip-path: inset(0 93% 0 0);
-    opacity: 0.96;
-  }
-
-  70%,
-  84% {
+  56% {
     clip-path: inset(0);
     opacity: 1;
     transform: scale(1);
   }
 
+  64%,
+  74% {
+    clip-path: inset(0);
+    opacity: 0.24;
+    transform: scale(1.025);
+  }
+
+  78% {
+    clip-path: inset(0 92% 0 0);
+    opacity: 0.96;
+    transform: scale(1.015);
+  }
+
   94%,
   100% {
     clip-path: inset(0);
-    opacity: 0;
+    opacity: 1;
     transform: scale(1);
   }
 }
 
 @keyframes garam-blueprint-opacity {
   0%,
-  16% {
-    opacity: 0.9;
+  52% {
+    opacity: 0.22;
   }
 
-  24% {
-    opacity: 0.84;
+  64%,
+  74% {
+    opacity: 0.88;
   }
 
-  70% {
-    opacity: 0.3;
-  }
-
-  84% {
-    opacity: 0.2;
-  }
-
-  94% {
-    opacity: 0.9;
-  }
-
+  90%,
   100% {
-    opacity: 0.9;
+    opacity: 0.22;
   }
 }
 
 @keyframes garam-blueprint-draw {
-  0% {
-    stroke-dashoffset: 0.72;
-  }
-
-  31%,
-  78% {
+  0%,
+  56% {
     stroke-dashoffset: 0;
   }
 
-  92%,
+  64% {
+    stroke-dashoffset: 0.45;
+  }
+
+  76%,
   100% {
-    stroke-dashoffset: 1;
+    stroke-dashoffset: 0;
   }
 }
 
 @keyframes garam-film-scan {
   0%,
-  16% {
+  74% {
     left: -2%;
     opacity: 0;
   }
 
-  24% {
-    left: 4%;
-    opacity: 0.85;
+  79% {
+    left: 6%;
+    opacity: 0.82;
   }
 
-  68% {
+  93% {
     left: 100%;
-    opacity: 0.72;
+    opacity: 0.68;
   }
 
-  76%,
+  98%,
   100% {
     left: 104%;
     opacity: 0;
@@ -404,11 +396,52 @@ html.dark .garam-glass-mobile-menu {
     display: none;
     animation: none !important;
   }
+
+  .midnight-navy-skeleton-sweep {
+    display: none;
+    animation: none !important;
+  }
 }
 
 @layer utilities {
   .font-editorial {
     font-family: "Cormorant Garamond", "Iowan Old Style", "Baskerville", "Palatino Linotype", Georgia, serif;
+    font-kerning: normal;
+    font-optical-sizing: auto;
+    font-feature-settings: "kern" 1, "liga" 1, "clig" 1;
+    font-variant-ligatures: common-ligatures contextual;
+  }
+
+  .editorial-title-display {
+    letter-spacing: -0.022em;
+    line-height: 0.96;
+  }
+
+  .editorial-title-card {
+    letter-spacing: -0.018em;
+    line-height: 1.05;
+  }
+
+  .editorial-title-list {
+    letter-spacing: -0.014em;
+    line-height: 1.12;
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  .animate-fade-in {
+    animation: garam-ui-fade-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .animate-slide-left {
+    animation: garam-ui-slide-left 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
   .ios-glass {
@@ -423,19 +456,6 @@ html.dark .garam-glass-mobile-menu {
     box-shadow: 0 14px 32px -8px rgba(4, 9, 18, 0.72);
   }
 
-  .ios-glass-card {
-    background-color: var(--brand-surface);
-    border: 1px solid var(--brand-stone);
-    box-shadow: 0 8px 24px -8px rgba(37, 34, 90, 0.08);
-    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
-  }
-
-  .ios-glass-card:hover {
-    border-color: var(--brand-copper);
-    box-shadow: 0 18px 36px -12px rgba(4, 9, 18, 0.35);
-    transform: translateY(-3px);
-  }
-
   .ios-glass-modal {
     background-color: var(--brand-modal);
     border: 1px solid rgba(37, 34, 90, 0.14);
@@ -447,12 +467,64 @@ html.dark .garam-glass-mobile-menu {
     border: 1px solid rgba(223, 159, 100, 0.32);
     box-shadow: 0 30px 70px -15px rgba(3, 7, 15, 0.85);
   }
+}
 
-  .ios-glass-dark {
-    background-color: rgba(13, 21, 39, 0.96);
-    border: 1px solid rgba(223, 159, 100, 0.22);
-    box-shadow: 0 20px 45px rgba(3, 7, 15, 0.45);
+@keyframes garam-ui-fade-in {
+  from {
+    opacity: 0;
   }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes garam-ui-slide-left {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes garam-navy-skeleton-sweep {
+  0% {
+    transform: translate3d(-110%, 0, 0);
+  }
+  100% {
+    transform: translate3d(110%, 0, 0);
+  }
+}
+
+.midnight-navy-skeleton {
+  background-color: #0d1527;
+  background-image:
+    radial-gradient(circle at 80% 18%, rgba(223, 159, 100, 0.08), transparent 52%),
+    linear-gradient(155deg, #0d1527 0%, #132038 54%, #1a2b4a 100%);
+}
+
+.midnight-navy-skeleton__grid {
+  background-image:
+    linear-gradient(rgba(158, 176, 206, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(158, 176, 206, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.midnight-navy-skeleton-sweep {
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(26, 43, 74, 0.16) 28%,
+    rgba(36, 56, 92, 0.52) 47%,
+    rgba(223, 159, 100, 0.1) 52%,
+    rgba(36, 56, 92, 0.44) 57%,
+    rgba(26, 43, 74, 0.14) 74%,
+    transparent 100%
+  );
+  will-change: transform;
+  animation: garam-navy-skeleton-sweep 1.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 @media print {

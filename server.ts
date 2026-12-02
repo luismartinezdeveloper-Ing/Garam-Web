@@ -11,7 +11,7 @@ import { count, desc } from 'drizzle-orm';
 import { db } from './src/server/db/index.js';
 import { leadExportColumns, leads } from './src/server/db/schema.js';
 import { chatSchema, leadSchema } from './src/shared/apiContracts.js';
-import { COMPANY_INFO, PROJECTS, SERVICES, VALUE_PILLARS, SLIDES_DATA } from './src/data/portfolioData.js';
+import { COMPANY_INFO, PROJECTS, SERVICES, VALUE_PILLARS } from './src/data/portfolioData.js';
 
 dotenv.config();
 
@@ -20,10 +20,11 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
-// Security & DoS Mitigation: Keep JSON bodies small; uploads use a dedicated limit.
-app.use(express.json({ limit: '2mb' }));
+// Security & DoS Mitigation: Keep JSON bodies small.
+app.use(express.json({ limit: '1mb' }));
 
 // Security Headers Middleware (MIME Sniffing & XSS protection, safe for preview iframe)
 app.use((_req, res, next) => {
@@ -31,17 +32,19 @@ app.use((_req, res, next) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Strict-Transport-Security', 'max-age=63072000');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  res.setHeader('Content-Security-Policy-Report-Only', "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https:; font-src 'self' data: https:; frame-src 'self' https://www.google.com https://maps.google.com");
+  res.setHeader(
+    'Content-Security-Policy-Report-Only',
+    "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline'; connect-src 'self' https:; font-src 'self' data: https://fonts.gstatic.com; frame-src 'self' https://www.google.com https://maps.google.com; object-src 'none'; base-uri 'self'"
+  );
   next();
 });
 
 app.use(express.static(path.resolve(__dirname, 'public')));
 
-
 // Rate Limiting Middlewares
 const aiConsultantLimiter = rateLimit({
   windowMs: 10 * 60 * 1000, // 10 minutes
-  max: 25, // limit each IP to 25 requests per windowMs
+  max: 25,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -51,7 +54,7 @@ const aiConsultantLimiter = rateLimit({
 
 const estimateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10, // limit each IP to 10 estimate requests
+  max: 10,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -59,106 +62,48 @@ const estimateLimiter = rateLimit({
   },
 });
 
-const uploadLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 40,
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+const safeCompareSecrets = (provided: string | undefined, expected: string | undefined): boolean => {
+  if (!provided || !expected) return false;
+  const providedDigest = crypto.createHash('sha256').update(provided).digest();
+  const expectedDigest = crypto.createHash('sha256').update(expected).digest();
+  return crypto.timingSafeEqual(providedDigest, expectedDigest);
+};
 
 const adminKey = process.env.ADMIN_API_KEY;
 const requireAdmin = (req: express.Request, res: express.Response, next: express.NextFunction) => {
   if (!adminKey) return res.status(503).json({ error: 'La administración no está configurada' });
-  if (req.header('x-admin-key') !== adminKey) return res.status(401).json({ error: 'No autorizado' });
+  if (!safeCompareSecrets(req.header('x-admin-key'), adminKey)) {
+    return res.status(401).json({ error: 'No autorizado' });
+  }
   next();
 };
 
 const getClientIp = (req: express.Request) => req.ip?.replace(/^::ffff:/, '') ?? null;
 
-// 1. Hardened Save Slide Image Endpoint (Defends against Path Traversal & Arbitrary File Overwrites)
-app.post('/api/save-slide-image', uploadLimiter, requireAdmin, async (req, res) => {
-  try {
-    const { slideNumber, dataUrl } = req.body;
-    if (!slideNumber || !dataUrl) {
-      return res.status(400).json({ error: 'slideNumber y dataUrl son requeridos' });
-    }
+const sanitizeCsvCell = (raw: unknown): string => {
+  const str = raw instanceof Date ? raw.toISOString() : String(raw ?? '');
+  const neutralized = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${neutralized.replace(/"/g, '""')}"`;
+};
 
-    // Strict numerical validation to prevent directory traversal
-    const slideNum = parseInt(String(slideNumber), 10);
-    if (isNaN(slideNum) || slideNum < 1 || slideNum > 50) {
-      return res.status(400).json({ error: 'slideNumber debe ser un entero válido entre 1 y 50' });
-    }
-
-    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
-      return res.status(400).json({ error: 'Formato de imagen inválido. Debe ser data:image' });
-    }
-
-    const base64Data = dataUrl.replace(/^data:image\/\w+;base64,/, '');
-    const buffer = Buffer.from(base64Data, 'base64');
-    
-    // Safety check buffer size (max 10MB)
-    if (buffer.length > 10 * 1024 * 1024) {
-      return res.status(400).json({ error: 'El archivo excede el tamaño máximo permitido (10MB)' });
-    }
-
-    const targetDir = path.resolve(__dirname, 'public', 'obras');
-    if (!fs.existsSync(targetDir)) {
-      fs.mkdirSync(targetDir, { recursive: true });
-    }
-
-    // Safe isolated file path
-    const safeFileName = `slide-${slideNum}.jpg`;
-    const filePath = path.resolve(targetDir, safeFileName);
-
-    // Verify path remains strictly inside targetDir
-    if (!filePath.startsWith(targetDir)) {
-      return res.status(403).json({ error: 'Acceso no autorizado a la ruta destino' });
-    }
-
-    fs.writeFileSync(filePath, buffer);
-    res.json({ success: true, url: `/obras/${safeFileName}` });
-  } catch (error) {
-    console.error('Error saving slide image:', error);
-    res.status(500).json({ error: 'Error interno al procesar imagen de obra' });
-  }
-});
-
-// Check existing slide images status
-app.get('/api/slides-status', async (req, res) => {
-  try {
-    const fs = await import('fs');
-    const targetDir = path.resolve(__dirname, 'public', 'obras');
-    const existingSlides: number[] = [];
-    if (fs.existsSync(targetDir)) {
-      for (let i = 1; i <= 40; i++) {
-        if (fs.existsSync(path.join(targetDir, `slide-${i}.jpg`))) {
-          existingSlides.push(i);
-        }
-      }
-    }
-    res.json({ count: existingSlides.length, slides: existingSlides });
-  } catch (error) {
-    res.json({ count: 0, slides: [] });
-  }
-});
-
-// Health & Observability Check Endpoint for Cloud Run / Container Probes
+// Health Check Endpoint for Cloud Run / Container Probes (minimal public surface)
 app.get('/api/health', async (_req, res) => {
-  const mem = process.memoryUsage();
   try {
-    const [{ count: leadsCount }] = await db.select({ count: count(leads.id) }).from(leads);
+    await db.select({ count: count(leads.id) }).from(leads);
     return res.json({
       status: 'healthy',
       timestamp: new Date().toISOString(),
-      uptimeSeconds: Math.floor(process.uptime()),
       service: 'GARAM Constructores API',
       version: '2026.1.0',
-      geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
       databaseConfigured: Boolean(process.env.DATABASE_URL),
-      metrics: { memoryRssMb: Math.round(mem.rss / (1024 * 1024)), memoryHeapUsedMb: Math.round(mem.heapUsed / (1024 * 1024)), persistedLeadsCount: leadsCount },
     });
   } catch {
-    return res.status(503).json({ status: 'degraded', databaseConfigured: Boolean(process.env.DATABASE_URL) });
+    return res.status(503).json({
+      status: 'degraded',
+      timestamp: new Date().toISOString(),
+      service: 'GARAM Constructores API',
+      databaseConfigured: Boolean(process.env.DATABASE_URL),
+    });
   }
 });
 
@@ -171,10 +116,7 @@ app.get('/api/leads/export', requireAdmin, async (req, res) => {
     if (format === 'csv') {
       const csvRows = [leadExportColumns.join(',')];
       for (const lead of rows) {
-        const row = leadExportColumns.map((column) => {
-          const value = lead[column] instanceof Date ? lead[column].toISOString() : lead[column] ?? '';
-          return `"${String(value).replace(/"/g, '""')}"`;
-        });
+        const row = leadExportColumns.map((column) => sanitizeCsvCell(lead[column]));
         csvRows.push(row.join(','));
       }
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
@@ -189,19 +131,17 @@ app.get('/api/leads/export', requireAdmin, async (req, res) => {
   }
 });
 
-// API Endpoints
-app.get('/api/portfolio/data', (req, res) => {
+// Portfolio Data API Endpoint
+app.get('/api/portfolio/data', (_req, res) => {
   res.json({
     companyInfo: COMPANY_INFO,
     valuePillars: VALUE_PILLARS,
     services: SERVICES,
     projects: PROJECTS,
-    slides: SLIDES_DATA,
   });
 });
 
-
-// Gemini AI Architectural Advisor Endpoint (Hardened with Rate Limiting & Error Sanitization)
+// Gemini AI Architectural Advisor Endpoint (Hardened with Rate Limiting & Official System Instruction Config)
 app.post('/api/chat/consultant', aiConsultantLimiter, async (req, res) => {
   try {
     const parsed = chatSchema.safeParse(req.body);
@@ -217,7 +157,14 @@ app.post('/api/chat/consultant', aiConsultantLimiter, async (req, res) => {
       });
     }
 
-    const ai = new GoogleGenAI({ apiKey });
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
 
     const systemInstruction = `
 Eres el Asesor Técnico y Arquitectónico de GARAM Constructores (Portafolio 2026).
@@ -243,12 +190,10 @@ PORTAFOLIO DE OBRAS DESTACADAS (11 OBRAS):
 10. Urgencias 9·11 La Candelaria (Caracas - 453,38 m², 4 niveles): Ejecutado. Centro médico especializado con recepción curva en resina epóxica e instalaciones sanitarias normadas.
 11. Urgencias 9·11 Torre Europa (El Rosal, Chacao, Caracas - 437,15 m², 2 niveles): Ejecutado. Unidad de atención inmediata en la Av. Francisco de Miranda con doble altura.
 
-Proporciona respuestas claras, estructuradas y detalladas. Si el usuario consulta sobre costos, menciona que GARAM realiza valoraciones personalizadas según metraje, topografía y especificación de acabados, e invítalo a completar el formulario de "Solicitar Cotización".
-    `;
+Proporciona respuestas claras, estructuradas y detalladas. Si el usuario consulta sobre costos, menciona que GARAM realiza valoraciones personalizadas según metraje, topografía y especificación de acabados, e invítalo a completar el formulario de "Consulta de Factibilidad".
+    `.trim();
 
     const contents = [
-      { role: 'user', parts: [{ text: systemInstruction }] },
-      { role: 'model', parts: [{ text: 'Entendido. Estoy listo para asesorar a los clientes de GARAM Constructores.' }] },
       ...(Array.isArray(conversationHistory) ? conversationHistory.slice(-10) : []).map((item: { role: string; text: string }) => ({
         role: item.role === 'user' ? 'user' : 'model',
         parts: [{ text: String(item.text || '') }],
@@ -257,8 +202,11 @@ Proporciona respuestas claras, estructuradas y detalladas. Si el usuario consult
     ];
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
-      contents: contents,
+      model: 'gemini-4-hydrogen',
+      contents,
+      config: {
+        systemInstruction,
+      },
     });
 
     const replyText = response.text || 'Disculpe, no pude procesar su consulta en este momento. Por favor intente formularla nuevamente.';
@@ -266,7 +214,6 @@ Proporciona respuestas claras, estructuradas y detalladas. Si el usuario consult
     res.json({ reply: replyText });
   } catch (error: any) {
     console.error('Error in Gemini API consultant:', error?.message || error);
-    // Secure error response without leaking stack traces or internal auth keys
     res.status(500).json({
       error: 'El asesor técnico está temporalmente indispuesto. Por favor, intente en unos momentos.',
     });
@@ -330,7 +277,6 @@ async function setupServer() {
     app.use('*', async (req, res, next) => {
       const url = req.originalUrl;
       try {
-        const fs = await import('fs');
         const rawTemplate = fs.readFileSync(path.resolve(__dirname, 'index.html'), 'utf-8');
         const template = await vite.transformIndexHtml(url, rawTemplate);
         res.status(200).set({ 'Content-Type': 'text/html' }).end(template);

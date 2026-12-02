@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Sparkles, X, Send, Bot, User } from 'lucide-react';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 
 interface AiConsultantDrawerProps {
   isOpen: boolean;
@@ -29,6 +30,9 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
   const [inputMessage, setInputMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+
+  useAccessibleDialog(isOpen, drawerRef, onClose);
 
   const quickPrompts = [
     'Detalles de Residencias Caroní',
@@ -45,18 +49,6 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
     if (!isOpen) return;
     scrollToBottom();
   }, [messages, loading, isOpen]);
-
-  // Keyboard Escape dismissal
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -132,11 +124,13 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
       />
 
       <div
+        ref={drawerRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="consultant-drawer-title"
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="fixed inset-y-0 right-0 z-10 w-full max-w-lg bg-white border-l border-brand-stone shadow-2xl flex flex-col justify-between animate-slide-left cursor-default"
+        className="fixed inset-y-0 right-0 z-10 w-full max-w-lg bg-white border-l border-brand-stone shadow-2xl flex flex-col justify-between animate-slide-left cursor-default focus:outline-none"
       >
         {/* Top Header */}
         <div className="bg-brand-paper text-brand-ink p-4 sm:p-6 flex items-center justify-between border-b border-brand-stone shrink-0">
@@ -155,7 +149,9 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Cerrar asesor técnico"
             className="p-1.5 text-brand-muted hover:text-brand-ink hover:bg-white rounded-full transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -163,7 +159,12 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
         </div>
 
         {/* Messages Scroll Area */}
-        <div className="flex-1 p-4 sm:p-6 overflow-y-auto space-y-4 text-xs font-sans">
+        <div
+          role="log"
+          aria-live="polite"
+          aria-relevant="additions"
+          className="flex-1 p-4 sm:p-6 overflow-y-auto space-y-4 text-xs font-sans"
+        >
           {messages.map((msg, idx) => (
             <div
               key={idx}
@@ -223,6 +224,7 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
             {quickPrompts.map((qp, i) => (
               <button
                 key={i}
+                type="button"
                 onClick={() => handleSendMessage(qp)}
                 className="px-3 py-1 bg-white hover:bg-brand-ink hover:text-white border border-brand-stone rounded-md text-[11px] text-brand-ink transition-all text-left cursor-pointer"
               >
@@ -245,12 +247,14 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
               type="text"
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
+              aria-label="Consulta técnica sobre obras o materiales"
               placeholder="Pregunte sobre materiales, obras o cotizaciones..."
               className="flex-1 p-2.5 bg-brand-paper rounded-md border border-brand-stone focus:border-brand-copper text-xs text-brand-ink placeholder:text-brand-muted focus:outline-none transition-all pl-3.5"
             />
             <button
               type="submit"
               disabled={loading || !inputMessage.trim()}
+              aria-label="Enviar consulta"
               className="p-2.5 bg-brand-ink text-white rounded-md hover:opacity-90 disabled:opacity-50 transition-colors cursor-pointer"
               title="Enviar mensaje"
             >
@@ -261,6 +265,7 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
           <div className="flex items-center justify-between text-[10px] text-brand-muted pt-1 px-1">
             <span>GARAM Consultor Técnico</span>
             <button
+              type="button"
               onClick={() => {
                 onClose();
                 onOpenInquiry();

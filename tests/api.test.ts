@@ -5,16 +5,17 @@ const BASE_URL = 'http://localhost:3000';
 
 describe('GARAM Constructores - API & Security Hardening Tests', () => {
 
-  test('GET /api/health should return status healthy and server metrics', async () => {
+  test('GET /api/health should return minimal healthy status without internal metrics', async () => {
     const res = await fetch(`${BASE_URL}/api/health`);
     assert.equal(res.status, 200);
 
     const data = await res.json();
     assert.equal(data.status, 'healthy');
     assert.equal(data.service, 'GARAM Constructores API');
-    assert.ok(typeof data.uptimeSeconds === 'number');
-    assert.ok(typeof data.metrics?.memoryRssMb === 'number');
-    assert.ok(typeof data.metrics?.persistedLeadsCount === 'number');
+    assert.equal(typeof data.databaseConfigured, 'boolean');
+    assert.equal(data.metrics, undefined);
+    assert.equal(data.uptimeSeconds, undefined);
+    assert.equal(data.geminiConfigured, undefined);
   });
 
   test('HTTP Response Headers must contain security headers', async () => {
@@ -24,17 +25,18 @@ describe('GARAM Constructores - API & Security Hardening Tests', () => {
     assert.ok(res.headers.get('strict-transport-security'));
     assert.ok(res.headers.get('permissions-policy'));
     assert.ok(res.headers.get('content-security-policy-report-only'));
+    assert.equal(res.headers.get('x-powered-by'), null);
   });
 
-  test('GET /api/portfolio/data must return all 11 curated projects', async () => {
+  test('GET /api/portfolio/data must return all 11 curated projects without legacy slides', async () => {
     const res = await fetch(`${BASE_URL}/api/portfolio/data`);
     assert.equal(res.status, 200);
 
     const data = await res.json();
     assert.ok(Array.isArray(data.projects));
     assert.equal(data.projects.length, 11);
-    
-    // Check Project 01 (Casa 33) and Project 02 (Casa AM)
+    assert.equal(data.slides, undefined);
+
     const casa33 = data.projects.find((p: any) => p.id === 'casa-33');
     const casaAm = data.projects.find((p: any) => p.id === 'casa-am');
 
@@ -78,41 +80,31 @@ describe('GARAM Constructores - API & Security Hardening Tests', () => {
     assert.ok(data.referenceId.startsWith('GARAM-'));
   });
 
-  test('GET /api/leads/export must reject unauthenticated access', async () => {
-    const res = await fetch(`${BASE_URL}/api/leads/export?format=json`);
-    assert.ok([401, 503].includes(res.status));
-  });
-
-  test('POST /api/save-slide-image must reject unauthenticated access', async () => {
-    const res = await fetch(`${BASE_URL}/api/save-slide-image`, {
+  test('POST /api/chat/consultant must reject empty or oversized messages', async () => {
+    const emptyRes = await fetch(`${BASE_URL}/api/chat/consultant`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ slideNumber: 1, dataUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==' }),
+      body: JSON.stringify({ message: '   ' }),
     });
-    assert.ok([401, 503].includes(res.status));
-  });
+    assert.equal(emptyRes.status, 400);
 
-  test('POST /api/save-slide-image must block path traversal attempts', async () => {
-    const res = await fetch(`${BASE_URL}/api/save-slide-image`, {
+    const oversizedRes = await fetch(`${BASE_URL}/api/chat/consultant`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-key': process.env.ADMIN_API_KEY || '' },
-      body: JSON.stringify({
-        slideNumber: '../../etc/passwd',
-        dataUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
-      }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'a'.repeat(2100) }),
     });
-
-    assert.ok([400, 401, 503].includes(res.status));
-    if (res.status === 400) {
-      const data = await res.json();
-      assert.ok(data.error.includes('entero válido'));
-    }
+    assert.equal(oversizedRes.status, 400);
   });
 
-  test('GET /api/leads/export must remain protected for both formats', async () => {
+  test('GET /api/leads/export must reject unauthenticated or invalid key access for both formats', async () => {
     const jsonRes = await fetch(`${BASE_URL}/api/leads/export?format=json`);
     const csvRes = await fetch(`${BASE_URL}/api/leads/export?format=csv`);
     assert.ok([401, 503].includes(jsonRes.status));
     assert.ok([401, 503].includes(csvRes.status));
+
+    const badKeyRes = await fetch(`${BASE_URL}/api/leads/export?format=csv`, {
+      headers: { 'x-admin-key': 'invalid-key-attempt' },
+    });
+    assert.ok([401, 503].includes(badKeyRes.status));
   });
 });

@@ -1,12 +1,16 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useRef, useCallback } from 'react';
 import { Project } from '../types/portfolio';
 import { PROJECTS } from '../data/portfolioData';
 import { handleImageError } from '../utils/imageFallback';
-import { BeforeAfterSlider } from './BeforeAfterSlider';
+import { BlurUpImage } from './BlurUpImage';
+import { ResponsivePicture } from './ResponsivePicture';
+
+const LazyBeforeAfterSlider = lazy(() =>
+  import('./BeforeAfterSlider').then((module) => ({ default: module.BeforeAfterSlider }))
+);
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
-  MapPin,
   Maximize2,
   Layers,
   CheckCircle2,
@@ -20,7 +24,10 @@ import {
   Camera,
   FileText,
   Boxes,
+  Share2,
+  Check,
 } from 'lucide-react';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 
 interface ProjectDetailModalProps {
   project: Project | null;
@@ -40,6 +47,10 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
   const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  const modalRef = useRef<HTMLDivElement | null>(null);
+  const lightboxRef = useRef<HTMLDivElement | null>(null);
 
   // Touch swipe tracking refs
   const touchStartRef = useRef<{ x: number; y: number; time: number; ignore: boolean } | null>(
@@ -51,7 +62,16 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
     setActiveTab('gallery');
     setIsLightboxOpen(false);
     setZoomLevel(1);
+    setLinkCopied(false);
   }, [project?.id]);
+
+  const closeLightbox = useCallback(() => {
+    setIsLightboxOpen(false);
+    setZoomLevel(1);
+  }, []);
+
+  useAccessibleDialog(Boolean(project) && !isLightboxOpen, modalRef, onClose);
+  useAccessibleDialog(Boolean(project) && isLightboxOpen, lightboxRef, closeLightbox);
 
   const currentProjectIndex = project
     ? PROJECTS.findIndex((p) => p.id === project.id)
@@ -79,18 +99,28 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
     onSelectProject(nextProject);
   }, [nextProject, onSelectProject]);
 
-  // Keyboard Escape and arrows dismissal/navigation
+  const handleCopyShareLink = useCallback(async () => {
+    if (!project || typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('obra', project.id);
+    const shareUrl = `${url.origin}${url.pathname}${url.search}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      }
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 2200);
+    } catch {
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 2200);
+    }
+  }, [project]);
+
+  // Keyboard arrows navigation within gallery / lightbox
   useEffect(() => {
     if (!project) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (isLightboxOpen) {
-          setIsLightboxOpen(false);
-          setZoomLevel(1);
-        } else {
-          onClose();
-        }
-      } else if (e.key === 'ArrowRight' && (activeTab === 'gallery' || isLightboxOpen)) {
+      if (e.key === 'ArrowRight' && (activeTab === 'gallery' || isLightboxOpen)) {
         setActiveMediaIdx((prev) => (prev + 1) % project.gallery.length);
         setZoomLevel(1);
       } else if (e.key === 'ArrowLeft' && (activeTab === 'gallery' || isLightboxOpen)) {
@@ -100,7 +130,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, isLightboxOpen, project, activeTab]);
+  }, [isLightboxOpen, project, activeTab]);
 
   if (!project) return null;
 
@@ -161,14 +191,19 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/55 backdrop-blur-md overflow-y-auto animate-fade-in font-sans cursor-pointer print:hidden"
     >
       <div
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="project-modal-title"
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="relative w-full max-w-5xl my-auto ios-glass-modal rounded-xl overflow-hidden flex flex-col max-h-[92vh] cursor-default touch-pan-y"
+        className="relative w-full max-w-5xl my-auto ios-glass-modal rounded-xl overflow-hidden flex flex-col max-h-[92vh] cursor-default touch-pan-y focus:outline-none"
       >
         
         {/* Top Sticky Header */}
-        <div className="sticky top-0 z-20 ios-glass px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 border-b border-brand-stone/80">
+        <div className="sticky top-0 z-20 ios-glass px-4 sm:px-6 py-3 flex items-center justify-between gap-3 border-b border-brand-stone/80">
           <div className="flex items-center gap-2 text-xs min-w-0">
             <span className="font-semibold text-brand-ink tracking-wider uppercase truncate">
               {project.category}
@@ -178,9 +213,19 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               {project.location}
             </span>
           </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar ficha del proyecto"
+            title="Cerrar (Esc)"
+            className="flex size-9 items-center justify-center rounded-md text-brand-muted hover:text-brand-ink hover:bg-brand-paper transition-colors cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
-        {/* Animated Project Body (Slides smoothly on swipe / prev-next switch) */}
+        {/* Animated Project Body (Image-First Editorial Layout) */}
         <AnimatePresence mode="wait" initial={false} custom={slideDirection}>
           <motion.div
             key={project.id}
@@ -189,169 +234,197 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: slideDirection * -36 }}
             transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-            className="p-6 sm:p-10 overflow-y-auto space-y-6"
+            className="p-4 sm:p-7 overflow-y-auto space-y-4 sm:space-y-5"
           >
-            {/* Main Title & Slogan */}
-            <div className="space-y-2 border-b border-brand-stone pb-5">
-              <h2 className="font-editorial text-4xl font-normal tracking-tight text-brand-ink sm:text-6xl">
+            {/* Minimalist Editorial Title & Underline Tabs Row */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-brand-stone/80 pb-3.5">
+              <h2
+                id="project-modal-title"
+                className="font-editorial editorial-title-display text-3xl font-normal text-brand-ink sm:text-5xl text-balance"
+              >
                 {project.title}
               </h2>
-              <p className="text-base sm:text-lg text-brand-muted font-normal">
-                {project.subtitle}
-              </p>
-            </div>
 
-            {/* Technical Spec Sheet Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 py-4 border-b border-brand-stone text-xs">
-              <div>
-                <div className="text-brand-muted mb-1">Ubicación</div>
-                <div className="font-semibold text-brand-ink flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-brand-copper shrink-0" />
-                  <span>{project.location}</span>
-                </div>
-              </div>
-
-              <div>
-                <div className="text-brand-muted mb-1">Área Construida</div>
-                <div className="font-mono tabular-nums font-semibold text-brand-ink">
-                  {project.area}
-                </div>
-              </div>
-
-              {project.parcelArea && (
-                <div>
-                  <div className="text-brand-muted mb-1">Parcela</div>
-                  <div className="font-mono tabular-nums font-semibold text-brand-ink">
-                    {project.parcelArea}
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <div className="text-brand-muted mb-1">Estatus de Ejecución</div>
-                <div className="font-semibold text-brand-ink">
-                  {project.status}
-                </div>
-              </div>
-            </div>
-
-            {/* Clean 3-Tab Navigation Bar */}
-            <div
-              role="tablist"
-              aria-label="Secciones de la ficha técnica"
-              className="flex items-center gap-2 border-b border-brand-stone pb-3 overflow-x-auto scrollbar-none"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'gallery'}
-                onClick={() => setActiveTab('gallery')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                  activeTab === 'gallery'
-                    ? 'bg-brand-ink text-white'
-                    : 'bg-white border border-brand-stone text-brand-muted hover:text-brand-ink'
-                }`}
+              {/* Minimalist Tab Navigation */}
+              <div
+                role="tablist"
+                aria-label="Secciones de la obra"
+                className="flex items-center gap-5 overflow-x-auto scrollbar-none shrink-0"
               >
-                <Camera className="w-3.5 h-3.5" />
-                <span>Registro Fotográfico</span>
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'memoria'}
-                onClick={() => setActiveTab('memoria')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                  activeTab === 'memoria'
-                    ? 'bg-brand-ink text-white'
-                    : 'bg-white border border-brand-stone text-brand-muted hover:text-brand-ink'
-                }`}
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span>Memoria & Ingeniería</span>
-              </button>
-
-              {project.detailedMaterials && project.detailedMaterials.length > 0 && (
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={activeTab === 'materials'}
-                  onClick={() => setActiveTab('materials')}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                    activeTab === 'materials'
-                      ? 'bg-brand-ink text-white'
-                      : 'bg-white border border-brand-stone text-brand-muted hover:text-brand-ink'
+                  aria-selected={activeTab === 'gallery'}
+                  onClick={() => setActiveTab('gallery')}
+                  className={`relative flex items-center gap-1.5 pb-1.5 text-xs font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap ${
+                    activeTab === 'gallery'
+                      ? 'text-brand-ink'
+                      : 'text-brand-muted hover:text-brand-ink'
                   }`}
                 >
-                  <Boxes className="w-3.5 h-3.5" />
-                  <span>Materialidad Noble</span>
+                  <Camera className="w-3.5 h-3.5 text-brand-copper" />
+                  <span>Fotos</span>
+                  {activeTab === 'gallery' && (
+                    <motion.span
+                      layoutId="projectModalTabIndicator"
+                      className="absolute inset-x-0 -bottom-px h-0.5 bg-brand-copper rounded-full"
+                      transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                    />
+                  )}
                 </button>
-              )}
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'memoria'}
+                  onClick={() => setActiveTab('memoria')}
+                  className={`relative flex items-center gap-1.5 pb-1.5 text-xs font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap ${
+                    activeTab === 'memoria'
+                      ? 'text-brand-ink'
+                      : 'text-brand-muted hover:text-brand-ink'
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5 text-brand-copper" />
+                  <span>Memoria</span>
+                  {activeTab === 'memoria' && (
+                    <motion.span
+                      layoutId="projectModalTabIndicator"
+                      className="absolute inset-x-0 -bottom-px h-0.5 bg-brand-copper rounded-full"
+                      transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                    />
+                  )}
+                </button>
+
+                {project.detailedMaterials && project.detailedMaterials.length > 0 && (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'materials'}
+                    onClick={() => setActiveTab('materials')}
+                    className={`relative flex items-center gap-1.5 pb-1.5 text-xs font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap ${
+                      activeTab === 'materials'
+                        ? 'text-brand-ink'
+                        : 'text-brand-muted hover:text-brand-ink'
+                    }`}
+                  >
+                    <Boxes className="w-3.5 h-3.5 text-brand-copper" />
+                    <span>Materiales</span>
+                    {activeTab === 'materials' && (
+                      <motion.span
+                        layoutId="projectModalTabIndicator"
+                        className="absolute inset-x-0 -bottom-px h-0.5 bg-brand-copper rounded-full"
+                        transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                      />
+                    )}
+                  </button>
+                )}
+              </div>
             </div>
 
-            {/* TAB 1: Media Gallery / Photography Viewer */}
+            {/* TAB 1: Unobstructed Photography Showcase */}
             {activeTab === 'gallery' && (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {activeMedia && (
                   <div className="space-y-2">
                     {activeMedia.type === 'antes_despues' ? (
                       <div data-no-project-swipe="true">
-                        <BeforeAfterSlider
-                          beforeImage={activeMedia.beforeUrl || activeMedia.url}
-                          afterImage={activeMedia.afterUrl || activeMedia.url}
-                          caption={activeMedia.caption}
-                        />
+                        <Suspense
+                          fallback={
+                            <div className="aspect-[16/10] sm:aspect-[16/9] max-h-[58vh] w-full rounded-xl bg-slate-950/60 border border-brand-stone" />
+                          }
+                        >
+                          <LazyBeforeAfterSlider
+                            beforeImage={activeMedia.beforeUrl || activeMedia.url}
+                            afterImage={activeMedia.afterUrl || activeMedia.url}
+                            caption={activeMedia.caption}
+                          />
+                        </Suspense>
                       </div>
                     ) : (
-                      <div
-                        onClick={() => setIsLightboxOpen(true)}
-                        className="relative aspect-[16/9] rounded-xl bg-slate-900 overflow-hidden border border-brand-stone group cursor-zoom-in"
-                        title="Haz clic para ampliar a pantalla completa"
-                      >
-                        <img
-                          src={activeMedia.url}
-                          alt={activeMedia.caption}
-                          referrerPolicy="no-referrer"
-                          style={{ imageRendering: '-webkit-optimize-contrast' }}
-                          className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-102"
-                          onError={(e) => handleImageError(e, project.heroImage)}
-                        />
+                      <>
+                        <div
+                          onClick={() => setIsLightboxOpen(true)}
+                          className="relative aspect-[16/10] sm:aspect-[16/9] max-h-[58vh] w-full rounded-xl bg-slate-950 overflow-hidden border border-brand-stone group cursor-zoom-in"
+                          title="Ampliar fotografía"
+                        >
+                          <div className="w-full h-full transition-transform duration-500 group-hover:scale-[1.02]">
+                            <BlurUpImage
+                              src={activeMedia.url}
+                              alt={activeMedia.caption}
+                              fallbackSrc={project.heroImage}
+                              sizes="(max-width: 767px) 100vw, 960px"
+                              loading="eager"
+                              fetchPriority="high"
+                              className="w-full h-full"
+                              imgClassName="w-full h-full object-cover object-center"
+                            />
+                          </div>
 
-                        <div className="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none">
-                          <span className="px-3 py-1 bg-black/60 backdrop-blur-md rounded-md text-white text-[11px] font-mono tabular-nums font-medium pointer-events-auto">
-                            Vista {activeMediaIdx + 1} / {project.gallery.length}
-                          </span>
+                          {/* Subtle Top-Corner Controls Only (No Bottom Text Overlay) */}
+                          <div className="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none">
+                            <span className="px-2.5 py-1 bg-black/55 backdrop-blur-md rounded-md text-white text-[11px] font-mono tabular-nums font-medium pointer-events-auto">
+                              {activeMediaIdx + 1} / {project.gallery.length}
+                            </span>
 
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setIsLightboxOpen(true);
-                            }}
-                            className="px-3.5 py-1.5 bg-black/65 hover:bg-black/85 backdrop-blur-md rounded-md text-white text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer pointer-events-auto border border-white/20"
-                          >
-                            <Maximize2 className="w-3.5 h-3.5 text-white" />
-                            <span>Pantalla Completa</span>
-                          </button>
+                            <button
+                              type="button"
+                              aria-label="Ampliar en pantalla completa"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setIsLightboxOpen(true);
+                              }}
+                              className="p-2 bg-black/55 hover:bg-black/80 backdrop-blur-md rounded-md text-white transition-all cursor-pointer pointer-events-auto border border-white/15"
+                            >
+                              <Maximize2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+
+                          {/* Subtle Hover Photo Navigation */}
+                          {project.gallery.length > 1 && (
+                            <>
+                              <button
+                                type="button"
+                                aria-label="Fotografía anterior"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveMediaIdx((prev) => (prev - 1 + project.gallery.length) % project.gallery.length);
+                                }}
+                                className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 hover:bg-black/75 text-white backdrop-blur-md opacity-80 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+                              >
+                                <ChevronLeft className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                aria-label="Fotografía siguiente"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveMediaIdx((prev) => (prev + 1) % project.gallery.length);
+                                }}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 hover:bg-black/75 text-white backdrop-blur-md opacity-80 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+                              >
+                                <ChevronRight className="w-4 h-4" />
+                              </button>
+                            </>
+                          )}
                         </div>
 
-                        <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/85 via-black/45 to-transparent text-white text-xs flex items-end justify-between gap-4">
-                          <p className="line-clamp-2 max-w-2xl font-medium">{activeMedia.caption}</p>
-                          <span className="text-[10px] text-white/75 font-mono shrink-0 hidden sm:inline">
-                            Ampliar vista
-                          </span>
-                        </div>
-                      </div>
+                        <p className="text-[11px] text-brand-muted truncate px-0.5">
+                          {activeMedia.caption}
+                        </p>
+                      </>
                     )}
                   </div>
                 )}
 
                 {/* Gallery Thumbnails Strip */}
                 {project.gallery.length > 1 && (
-                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 pt-2">
+                  <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5 pt-1">
                     {project.gallery.map((media, idx) => (
                       <button
                         key={idx}
+                        type="button"
+                        aria-label={`Seleccionar vista ${idx + 1}: ${media.caption}`}
+                        aria-current={activeMediaIdx === idx ? 'true' : undefined}
                         onClick={() => setActiveMediaIdx(idx)}
                         className={`relative aspect-[16/10] rounded-lg overflow-hidden transition-all border cursor-pointer group ${
                           activeMediaIdx === idx
@@ -359,14 +432,18 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                             : 'border-brand-stone opacity-65 hover:opacity-100 hover:border-brand-ink/50'
                         }`}
                       >
-                        <img
-                          src={media.url}
-                          alt={media.caption}
-                          referrerPolicy="no-referrer"
-                          style={{ imageRendering: '-webkit-optimize-contrast' }}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                          onError={(e) => handleImageError(e, project.heroImage)}
-                        />
+                        <div className="w-full h-full transition-transform duration-300 group-hover:scale-105">
+                          <BlurUpImage
+                            src={media.url}
+                            alt={media.caption}
+                            fallbackSrc={project.heroImage}
+                            sizes="(max-width: 640px) 25vw, 180px"
+                            loading="lazy"
+                            rootMargin="120px"
+                            className="w-full h-full"
+                            imgClassName="w-full h-full object-cover"
+                          />
+                        </div>
                       </button>
                     ))}
                   </div>
@@ -374,89 +451,63 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               </div>
             )}
 
-            {/* TAB 2: Memoria Descriptiva & Ingeniería */}
+            {/* TAB 2: Concise Memoria & Engineering */}
             {activeTab === 'memoria' && (
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-8 py-2">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-6 py-1">
                 <div className="md:col-span-7 space-y-4">
-                  <div className="text-xs font-semibold text-brand-muted tracking-wider uppercase flex items-center gap-2">
+                  <div className="text-[11px] font-semibold text-brand-muted tracking-wider uppercase flex items-center gap-1.5">
                     <Compass className="w-3.5 h-3.5 text-brand-copper" />
-                    <span>CONCEPTO & MEMORIA DESCRIPTIVA</span>
+                    <span>{project.location} · {project.subtitle}</span>
                   </div>
-                  <h3 className="font-editorial text-3xl font-normal tracking-tight text-brand-ink sm:text-4xl">
-                    Arquitectura pensada desde la materia y el lugar.
-                  </h3>
-                  <p className="text-sm sm:text-base text-brand-muted leading-relaxed font-normal">
+                  <p className="text-sm text-brand-ink/90 leading-relaxed font-normal">
                     {project.memoria}
                   </p>
 
                   {project.engineeringChallenge && (
-                    <div className="mt-6 pt-5 border-t border-brand-stone space-y-2">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-brand-ink tracking-wider uppercase">
-                        <HardHat className="w-4 h-4 text-brand-copper" />
-                        <span>Reto de Ingeniería & Solución Estructural</span>
+                    <div className="pt-4 border-t border-brand-stone space-y-1.5">
+                      <div className="flex items-center gap-2 text-[11px] font-semibold text-brand-ink tracking-wider uppercase">
+                        <HardHat className="w-3.5 h-3.5 text-brand-copper" />
+                        <span>Solución Estructural</span>
                       </div>
-                      <p className="text-xs sm:text-sm text-brand-muted leading-relaxed font-normal">
+                      <p className="text-xs text-brand-muted leading-relaxed font-normal">
                         {project.engineeringChallenge}
                       </p>
                     </div>
                   )}
                 </div>
 
-                <div className="md:col-span-5 bg-white p-6 rounded-xl border border-brand-stone self-start">
-                  <div className="space-y-3">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-brand-ink">
-                      Alcance & Especificaciones Clave
-                    </h4>
-                    <ul className="space-y-2.5 text-xs text-brand-muted">
-                      {project.keyFeatures.map((feature, idx) => (
-                        <li key={idx} className="flex items-start gap-2.5">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-brand-copper shrink-0 mt-0.5" />
-                          <span>{feature}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                <div className="md:col-span-5 bg-white p-5 rounded-xl border border-brand-stone self-start">
+                  <ul className="space-y-2.5 text-xs text-brand-muted">
+                    {project.keyFeatures.map((feature, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-brand-copper shrink-0 mt-0.5" />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               </div>
             )}
 
-            {/* TAB 3: Materialidad Noble & Especificación Técnica */}
+            {/* TAB 3: Compact Materiality Grid */}
             {activeTab === 'materials' && project.detailedMaterials && (
-              <div className="space-y-5 py-2">
-                <div>
-                  <h4 className="font-editorial text-2xl sm:text-3xl font-normal text-brand-ink tracking-tight">
-                    Materialidad & Especificación Técnica
-                  </h4>
-                  <p className="text-xs text-brand-muted mt-0.5">
-                    Catálogo de materiales nobles, ensayos y métodos constructivos aplicados en la obra.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {project.detailedMaterials.map((item, idx) => (
-                    <div
-                      key={idx}
-                      className="p-5 bg-white rounded-xl border border-brand-stone space-y-3 hover:border-brand-ink/30 transition-all"
-                    >
-                      <h5 className="font-editorial text-xl font-normal text-brand-ink border-b border-brand-stone/70 pb-2">
-                        {item.name}
-                      </h5>
-
-                      <div className="space-y-1 text-xs">
-                        <div className="text-brand-ink font-mono text-[11px] leading-relaxed">
-                          {item.spec}
-                        </div>
-                      </div>
-
-                      <div className="space-y-1 text-xs pt-2 border-t border-brand-stone/60">
-                        <div className="text-brand-muted text-[11px] leading-relaxed">
-                          <span className="font-semibold text-brand-ink">Aplicación: </span>
-                          {item.application}
-                        </div>
-                      </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 py-1">
+                {project.detailedMaterials.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="p-4 bg-white rounded-xl border border-brand-stone space-y-2 hover:border-brand-ink/30 transition-all"
+                  >
+                    <h4 className="font-editorial text-lg font-normal text-brand-ink border-b border-brand-stone/70 pb-1.5">
+                      {item.name}
+                    </h4>
+                    <div className="text-brand-ink font-mono text-[11px] leading-relaxed">
+                      {item.spec}
                     </div>
-                  ))}
-                </div>
+                    <div className="text-brand-muted text-[11px] leading-relaxed pt-1 border-t border-brand-stone/50">
+                      {item.application}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </motion.div>
@@ -473,19 +524,39 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-2.5 ml-auto">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 w-full sm:w-auto sm:ml-auto">
+            <button
+              type="button"
+              onClick={handleCopyShareLink}
+              aria-live="polite"
+              className="px-4 py-2.5 text-xs font-semibold rounded-md border border-brand-stone bg-white text-brand-ink hover:bg-brand-paper transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              {linkCopied ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span>Enlace copiado</span>
+                </>
+              ) : (
+                <>
+                  <Share2 className="w-3.5 h-3.5 text-brand-copper" />
+                  <span>Compartir enlace</span>
+                </>
+              )}
+            </button>
+
             {onSelectProject && nextProject && (
               <button
                 type="button"
                 onClick={goToNextProject}
-                className="px-4 py-2.5 text-xs font-semibold rounded-md border border-brand-stone bg-white text-brand-ink hover:bg-brand-paper transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="max-w-full sm:max-w-[260px] px-4 py-2.5 text-xs font-semibold rounded-md border border-brand-stone bg-white text-brand-ink hover:bg-brand-paper transition-all flex items-center gap-1.5 cursor-pointer"
               >
-                <span>Siguiente: {nextProject.title}</span>
-                <ChevronRight className="w-3.5 h-3.5 text-brand-copper" />
+                <span className="truncate">Siguiente: {nextProject.title}</span>
+                <ChevronRight className="w-3.5 h-3.5 text-brand-copper shrink-0" />
               </button>
             )}
 
             <button
+              type="button"
               onClick={onClose}
               className="px-6 py-2.5 text-xs font-semibold rounded-md bg-brand-ink text-white hover:bg-brand-ink/90 transition-all cursor-pointer whitespace-nowrap"
             >
@@ -499,60 +570,68 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
       {/* Full-Screen 8K Ultra-HD Master Lightbox Overlay */}
       {isLightboxOpen && (
         <div
+          ref={lightboxRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="lightbox-modal-title"
+          tabIndex={-1}
           onClick={(e) => {
             e.stopPropagation();
-            setIsLightboxOpen(false);
-            setZoomLevel(1);
+            closeLightbox();
           }}
-          className="fixed inset-0 z-60 bg-black/95 backdrop-blur-2xl flex flex-col justify-between p-3 sm:p-6 select-none animate-fade-in cursor-default"
+          className="fixed inset-0 z-60 bg-black/95 backdrop-blur-2xl flex flex-col justify-between p-3 sm:p-6 select-none animate-fade-in cursor-default focus:outline-none"
         >
           {/* Lightbox Top Control Bar */}
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex items-center justify-between gap-4 p-3 bg-white/10 backdrop-blur-md rounded-xl border border-white/15 text-white z-20 shrink-0"
+            className="flex items-center justify-between gap-2 sm:gap-4 p-2.5 sm:p-3 bg-white/10 backdrop-blur-md rounded-xl border border-white/15 text-white z-20 shrink-0"
           >
-            <div className="flex items-center gap-3">
-              <span className="text-xs font-semibold tracking-wider text-brand-copper-light flex items-center gap-1.5 uppercase">
-                <Layers className="w-3.5 h-3.5" />
-                <span>Visor de Alta Resolución</span>
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <span id="lightbox-modal-title" className="text-[11px] sm:text-xs font-semibold tracking-wider text-brand-copper-light flex items-center gap-1.5 uppercase whitespace-nowrap">
+                <Layers className="w-3.5 h-3.5 shrink-0" />
+                <span className="sm:hidden">Visor 8K</span>
+                <span className="hidden sm:inline">Visor de Alta Resolución</span>
               </span>
               <span aria-hidden="true" className="text-white/30 hidden sm:inline">·</span>
-              <span className="text-xs font-medium text-white/90 hidden sm:inline font-mono tabular-nums">
+              <span className="text-xs font-medium text-white/90 hidden sm:inline font-mono tabular-nums truncate">
                 {project.title} · Vista {activeMediaIdx + 1}/{project.gallery.length}
               </span>
               {activeMedia?.resolution && (
-                <span className="text-brand-copper-light text-[11px] font-mono tabular-nums hidden md:inline">
+                <span className="text-brand-copper-light text-[11px] font-mono tabular-nums hidden md:inline whitespace-nowrap">
                   ({activeMedia.resolution})
                 </span>
               )}
             </div>
 
             {/* Zoom & Action Controls */}
-            <div className="flex items-center gap-2">
-              <div className="flex items-center bg-black/40 rounded-full p-1 border border-white/10">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <div className="flex items-center bg-black/40 rounded-full p-0.5 sm:p-1 border border-white/10">
                 <button
                   type="button"
                   onClick={() => setZoomLevel((z) => Math.max(0.75, +(z - 0.25).toFixed(2)))}
+                  aria-label="Reducir zoom"
                   className="p-1.5 hover:bg-white/20 rounded-full transition-colors text-white/80 hover:text-white cursor-pointer"
                   title="Reducir zoom"
                 >
-                  <ZoomOut className="w-4 h-4" />
+                  <ZoomOut className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </button>
-                <span className="text-[11px] font-mono px-2 text-white/90 min-w-12 text-center">
+                <span aria-live="polite" className="text-[11px] font-mono px-1.5 sm:px-2 text-white/90 min-w-10 sm:min-w-12 text-center tabular-nums">
                   {Math.round(zoomLevel * 100)}%
                 </span>
                 <button
                   type="button"
                   onClick={() => setZoomLevel((z) => Math.min(3, +(z + 0.25).toFixed(2)))}
+                  aria-label="Aumentar zoom"
                   className="p-1.5 hover:bg-white/20 rounded-full transition-colors text-white/80 hover:text-white cursor-pointer"
                   title="Aumentar zoom 8K"
                 >
-                  <ZoomIn className="w-4 h-4" />
+                  <ZoomIn className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setZoomLevel(1)}
-                  className="p-1.5 hover:bg-white/20 rounded-full transition-colors text-white/80 hover:text-white cursor-pointer ml-1"
+                  aria-label="Restablecer zoom al 100%"
+                  className="p-1.5 hover:bg-white/20 rounded-full transition-colors text-white/80 hover:text-white cursor-pointer ml-0.5 sm:ml-1"
                   title="Restablecer tamaño (100%)"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
@@ -565,10 +644,10 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                   setIsLightboxOpen(false);
                   setZoomLevel(1);
                 }}
-                className="p-2 bg-white/15 hover:bg-white/30 rounded-full text-white transition-colors cursor-pointer ml-2"
+                className="p-1.5 sm:p-2 bg-white/15 hover:bg-white/30 rounded-full text-white transition-colors cursor-pointer"
                 aria-label="Cerrar visor"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
           </div>
@@ -593,18 +672,21 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
             )}
 
             <div className="w-full h-full flex items-center justify-center overflow-auto p-2">
-              <img
+              <ResponsivePicture
                 src={displayUrl}
-                alt={activeMedia?.caption}
-                referrerPolicy="no-referrer"
+                alt={activeMedia?.caption || project.title}
+                fallbackSrc={project.heroImage}
+                sizes="100vw"
+                loading="eager"
+                fetchPriority="high"
+                className="contents"
                 style={{
                   transform: `scale(${zoomLevel})`,
                   transformOrigin: 'center center',
                   transition: 'transform 0.18s ease-out',
-                  imageRendering: '-webkit-optimize-contrast',
                   maxHeight: '82vh',
                 }}
-                className="max-w-full object-contain rounded-xl shadow-2xl pointer-events-auto transition-transform"
+                imgClassName="max-w-full object-contain rounded-xl shadow-2xl pointer-events-auto transition-transform"
                 onError={(e) => handleImageError(e, project.heroImage)}
               />
             </div>
@@ -646,6 +728,8 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                   <button
                     key={idx}
                     type="button"
+                    aria-label={`Ver fotografía ${idx + 1}: ${media.caption}`}
+                    aria-current={activeMediaIdx === idx ? 'true' : undefined}
                     onClick={() => {
                       setActiveMediaIdx(idx);
                       setZoomLevel(1);
@@ -656,10 +740,15 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                         : 'border-white/20 opacity-50 hover:opacity-90'
                     }`}
                   >
-                    <img
+                    <BlurUpImage
                       src={media.url}
                       alt={media.caption}
-                      className="w-full h-full object-cover"
+                      fallbackSrc={project.heroImage}
+                      sizes="96px"
+                      loading="lazy"
+                      rootMargin="120px"
+                      className="w-full h-full"
+                      imgClassName="w-full h-full object-cover"
                     />
                   </button>
                 ))}
